@@ -45,8 +45,8 @@ def arena_bg():
     """Neela arena: gradient + light beams + crowd + vignette."""
     y = np.linspace(0, 1, H)[:, None]
     x = np.linspace(0, 1, W)[None, :]
-    # vertical navy gradient (upar halka blue, neeche dark)
-    top = np.array([18, 52, 120]); bot = np.array([4, 10, 30])
+    # vertical electric-blue gradient (upar bright blue, neeche gehra)
+    top = np.array([30, 96, 210]); bot = np.array([6, 20, 66])
     img = (top * (1 - y) + bot * y)
     img = np.repeat(img[:, :, None] if img.ndim == 2 else img[:, :, :], 1, axis=1) if img.ndim == 2 else img
     base = np.zeros((H, W, 3))
@@ -55,8 +55,8 @@ def arena_bg():
     # center glow
     cx, cy = 0.5, 0.33
     d = np.sqrt((x - cx) ** 2 + ((y - cy) * 1.4) ** 2)
-    glow = np.clip(1 - d / 0.8, 0, 1)[:, :] ** 2
-    for i, add in enumerate((40, 70, 120)):
+    glow = np.clip(1 - d / 0.85, 0, 1)[:, :] ** 2
+    for i, add in enumerate((55, 110, 190)):
         base[:, :, i] += glow * add
     im = Image.fromarray(np.clip(base, 0, 255).astype("uint8"))
     dr = ImageDraw.Draw(im, "RGBA")
@@ -64,14 +64,14 @@ def arena_bg():
     import random
     random.seed(7)
     for bx in np.linspace(0.08, 0.92, 9):
-        col_ = (120, 170, 255, random.randint(18, 42))
+        col_ = (150, 195, 255, random.randint(28, 60))
         tipx = int(bx * W)
         dr.polygon([(tipx, 0), (tipx - 70, int(H * 0.62)), (tipx + 70, int(H * 0.62))], fill=col_)
     # crowd dots (neeche)
     for _ in range(1400):
         px = random.randint(0, W); py = random.randint(int(H * 0.30), int(H * 0.72))
-        b = random.randint(30, 110)
-        dr.ellipse([px, py, px + 2, py + 2], fill=(b, b + 20, b + 50, 160))
+        b = random.randint(45, 140)
+        dr.ellipse([px, py, px + 2, py + 2], fill=(b, b + 25, b + 60, 170))
     im = im.filter(ImageFilter.GaussianBlur(0.6))
     # vignette
     yy, xx = np.mgrid[0:H, 0:W]
