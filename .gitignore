@@ -1,0 +1,16 @@
+# secrets / license
+license.lic
+studio/config.env
+
+# project media (bade files — repo mein nahi)
+studio/projects/*/raw.*
+studio/projects/*/out/
+studio/projects/*/*.mp4
+studio/projects/*/*.mkv
+studio/projects/*/*.webm
+
+# python / os
+__pycache__/
+*.pyc
+.DS_Store
+._*
