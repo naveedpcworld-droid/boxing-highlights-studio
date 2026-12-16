@@ -13,7 +13,9 @@ usi mein jawab (Roman Urdu default). Windows par `python3` ki jagah `py`.
 1. **Format** — `16:9` YouTube long · `9:16` Shorts/Reels/TikTok · `4:3` Instagram · `1:1` Facebook/IG square ·
    `4:5` Facebook/IG portrait. (Kai ek saath bhi: `16:9,9:16`.) **Format ke baghair build mat karo** — tools bhi ruk jaate hain.
 2. **Video type** — (1) Full fight highlight · (2) Quick highlight · (3) Best rounds · (4) Fighter ke top KOs (VoteSport style)
-   · (5) Best KOs compilation · (6) Shorts. Beginner ko 1/2/6, pro ko 3/4/5 suggest karo.
+   · (5) Best KOs compilation · (6) Shorts · **(7) TITLE / STORY video** ("Top 5 Anthony Joshua Knockouts",
+   "The Night Joshua Destroyed Klitschko", VoteSport fighter story) — narration + #N cards + slow-mo replay (section 4b).
+   Beginner ko 1/2/6, pro ko 3/4/5/7 suggest karo. Student koi bhi **title** de to wahi section 4b hai.
 3. **Fight** — list se (`list.py`) ya apna link/file.
 4. **Add-ons?** (default NAHI) — commentary voice · SFX · B-roll · rank badges.
 Pehli dafa student ko **thumbnail styles + competitor channels** bhi dikhao (`menu.py` mein hain; links clickable likho)
@@ -72,6 +74,24 @@ python3 studio/tools/compile.py --project best-kos --urls "URL1@1520-1531,URL2" 
 - Output: `studio/projects/<p>/out/LONG.mp4`, `LONG_9x16.mp4`, `FINAL_9x16.mp4`, `COMPILE.mp4` … → student ko bhejo (SendUserFile).
 - Plan badalna ho (koi clip hatana / jodna): `studio/projects/<p>/plan.json` edit → `python3 studio/tools/render.py <p>` (`--plan plan_9x16.json`).
 
+## 4b. TITLE / STORY video (section 7 type) — "Top 5 X Knockouts", "The Night X Destroyed Y", fighter story
+Student sirf title deta hai — baqi sab tum karo:
+1. **Style chuno**: `countdown` (Top N) · `night` (ek fight ki kahani, round-by-round) · `story` (VoteSport: fighter ki kahani, chronological).
+2. **Facts (HARD — andaza kabhi nahi)** EGO Lite browser se:
+   `python3 studio/tools/research.py record "Anthony Joshua" --ko` (Wikipedia record table: opponent, date, KO/TKO, round) ·
+   `python3 studio/tools/research.py page "<fight ka wikipedia url>"` (rounds ki kahani, attendance, awards).
+   Narration mein sirf wahi baat jo in mein likhi ho ya screen par dikhe. "Top 5" ka chunaav bhi isi list se.
+3. **Sources** (built-in list mein nayi fights nahi hoti): `python3 studio/tools/sources.py "Joshua vs Klitschko"` →
+   🟢 FULL (best) / 🔵 OFFICIAL chuno, 🔴 COMP (kisi ki compilation) kabhi nahi. Fighter ka apna official channel bhi theek.
+4. `python3 studio/tools/story.py <p> new --style countdown` → `studio/projects/<p>/story.json` bharo (url, label, title, sub, vo, after_vo).
+5. **KO ka waqt**: `story.py <p> check` (sources download + sheets) → `sheet.py --video studio/projects/<p>/src/<f>.mp4 --from .. --to .. --every 1`
+   se punch → girna tak dekho → `"ko": [start, end]` (10-17s). Tool ka andaza aksar jashn/replay pe hota hai — HAMESHA aankh se pakka karo.
+   night style: har round ka `"window": [s, e]` (round graphic / knockdown sheet se).
+6. `python3 studio/tools/story.py <p> build --format 16:9,9:16` → `out/STORY.mp4`, `out/STORY_9x16.mp4`
+   (hook montage → title card → #N card → build-up + narration → KO asli awaaz → slow-mo replay + freeze → outro). Voice free (edge);
+   `--engine elevenlabs` (student ki apni key), `--music <apna licensed track>` optional, `--no-vo` bina narration.
+7. Sheet se check karo (card, KO, replay sahi jagah?) → bhejo. Narration lines chhoti, 2-3 sentence per chapter.
+
 ## 5. Thumbnail (16:9, 1280x720)
 `python3 studio/tools/thumbnail.py --list` → 7 styles (competitors se — `studio/niche/THUMBNAIL-STYLES.md`):
 faceoff · ko · hero · bigword · arrow · sticker · bar. Frame `sheet.py` se chuno (chehra saaf + sharp).
@@ -105,6 +125,12 @@ koi jhooti stat / record / naam nahi (sirf on-screen graphic ya pakka source); i
 - `sheet.py <p> --file out/<video>.mp4 --every 4` dekho: chehre/fighters frame mein? intro shuru mein? KO/decision end mein?
   koi corner/kaala/glitch frame? Masla ho to plan.json theek karo → render.py.
 - "✅" sirf tab bolo jab tool ne "✓ DONE" diya aur tumne frames dekh liye.
+
+## Scraping / research = EGO Lite browser
+Web se kuch bhi chahiye (facts, news, record, sources check) → pehle `ego-browser skill` (skill: `.claude/skills/ego-browser`).
+`ego-browser` na ho to khud install karo: Mac `sh tools/ego/install-mac.sh` · Windows
+`powershell -NoProfile -ExecutionPolicy Bypass -File tools\ego\install-windows.ps1` → student EGO Lite mein onboarding poori kare.
+Login / CAPTCHA student khud kare. `research.py` EGO Lite ho to wahi use karta hai, warna seedha.
 
 ## Naya structure / template
 Structure: `build_long.py` `STRUCTURES` + `make_plan()`. Visual: `templates.py` `TEMPLATES`. Format: `render.py` `FORMATS`.

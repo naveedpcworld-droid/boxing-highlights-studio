@@ -40,12 +40,17 @@ upar-neeche se kabhi crop nahi, purani fights ke kaale side-bars khud hat jaate 
 | Fighter ke top KOs | Pro | VoteSport style — ek fighter ki kai fights, countdown #10 → #1 |
 | Best KOs compilation | Beginner/Pro | alag fights ke KOs ek video mein |
 | Shorts / Reels | Beginner | upar wala koi bhi, `9:16` mein |
+| **Title / story video** | Pro | koi bhi title: "Top 5 Anthony Joshua Knockouts", "The Night Joshua Destroyed Klitschko", VoteSport-style fighter story — narration, #N cards, naam/saal, KO + slow-mo replay |
 
 ## ➕ Optional PRO add-ons
 - **Commentary** — round-by-round chhoti lines (jo screen par ho wahi), **free voice** (edge-tts, koi key nahi) ya apni ElevenLabs key.
   Asli awaaz line ke dauran halki (ducking).
 - **SFX** — bell / whoosh / impact, tool khud banata hai (koi download, koi copyright nahi).
 - **B-roll** — walkout / crowd / press conference 3-6s, commentary ke neeche.
+
+## 🔎 Research / scraping — EGO Lite browser
+Facts (fighter ka record, KO round, tareekh), fight ki kahani aur YouTube sources Claude **EGO Lite browser** se nikalta hai
+(`research.py`, `sources.py`). EGO Lite nahi hai to Claude khud install karta hai (`tools/ego/`). Narration mein koi andaza nahi.
 
 ## 🖼️ Thumbnails — 7 styles (competitors se)
 `faceoff` (flags + record) · `ko` (asli knockdown) · `hero` (VoteSport) · `bigword` · `arrow` · `sticker` ("BEST KNOCKOUTS!!!") · `bar` (DAZN style).

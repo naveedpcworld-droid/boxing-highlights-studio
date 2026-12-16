@@ -75,13 +75,18 @@ for p, m in PKGS.items():
     ok = iu.find_spec(m) is not None
     line(ok, p, "" if ok else "-> pip install " + p)
 
-print("\n=== 3. OPTIONAL (sirf commentary voice) ===")
+print("\n=== 3. OPTIONAL (commentary voice + research browser) ===")
 omiss = [p for p, m in OPTIONAL.items() if iu.find_spec(m) is None]
 if FIX and omiss:
     pip_install(omiss)
 for p, m in OPTIONAL.items():
     ok = iu.find_spec(m) is not None
     line(ok, p, "free voice (koi key nahi)" if ok else "commentary chahiye to: pip install " + p, optional=True)
+
+ego = shutil.which("ego-browser") or (os.path.exists(os.path.expanduser("~/.local/bin/ego-browser")) and "~/.local/bin/ego-browser")
+line(bool(ego), "EGO Lite", "research/scraping browser" if ego else
+     ("install: sh tools/ego/install-mac.sh" if not WIN else
+      "install: powershell -NoProfile -ExecutionPolicy Bypass -File tools\\ego\\install-windows.ps1"), optional=True)
 
 print()
 if bad:

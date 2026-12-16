@@ -1,5 +1,13 @@
 # Updates
 
+## v1.2 (2026-12-16)
+- **Title / story videos** (`story.py`): "Top 5 <fighter> Knockouts" (countdown), "The Night X Destroyed Y" (ek fight,
+  round-by-round), VoteSport-style fighter story. Hook montage, title card, #N cards, naam/saal lower-third, narration
+  (free edge-tts ya apni ElevenLabs key) fights ke upar, KO par asli awaaz, slow-mo zoom replay + freeze, outro. Sab formats.
+- **EGO Lite browser** scraping: `research.py` (Wikipedia record table / kisi bhi page ka text), installers `tools/ego/`,
+  Claude skill `.claude/skills/ego-browser`. `sources.py`: kisi bhi fight ka YouTube source (FULL / OFFICIAL / COMP flag).
+- Renderer: cards, lower-thirds (vertical mein blur patti mein — fighters par nahi), slow-motion, freeze-frame, replay zoom.
+
 ## v1.1 (2026-12-16)
 **Naya**
 - Format picker: 16:9 · 9:16 · 4:3 · 1:1 · 4:5 (kai ek saath `--format 16:9,9:16`); har format ki apni length.

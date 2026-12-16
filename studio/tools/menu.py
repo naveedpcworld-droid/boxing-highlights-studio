@@ -26,6 +26,7 @@ TYPES = [
     ("4", "Fighter ke top KOs (VoteSport style)", "PRO", "ek fighter ki kai fights ke KOs, countdown #10 -> #1", "compile.py --fighter \"<naam>\" --style countdown"),
     ("5", "Best KOs compilation", "BEGINNER/PRO", "alag fights ke KOs ek video mein", "compile.py --urls \"URL@s-e,...\""),
     ("6", "Shorts / Reels", "BEGINNER", "kisi bhi upar wale ko --format 9:16", "--format 9:16"),
+    ("7", "TITLE / STORY video", "PRO", "'Top 5 Joshua KOs' · 'The Night Joshua Destroyed Klitschko' · fighter story — narration + #N cards + slow-mo replay", "story.py"),
 ]
 
 ADDONS = [

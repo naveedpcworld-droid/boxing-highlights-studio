@@ -31,3 +31,6 @@ studio/projects/*/*.npy
 studio/projects/*/*.source.json
 studio/projects/*/out/_parts_*/
 studio/templates/.flags/
+studio/projects/*/src/
+studio/projects/*/story_*.json
+studio/research/

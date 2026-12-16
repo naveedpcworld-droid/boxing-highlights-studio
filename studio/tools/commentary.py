@@ -146,6 +146,42 @@ def tts_eleven(text, voice_id, key, path):
         f.write(r.read())
 
 
+def mix(vid, vo, sfx, out, vo_gain=1.6, music=None, music_gain=0.10):
+    """vid ki asli awaaz + VO lines [(at, file, dur)] (ducking) + SFX [(file, at, vol)] (+ optional music) -> out."""
+    if not vo and not sfx and not music:
+        raise SystemExit(col("✗ na voice lines na SFX.", "r"))
+    cmd = [FFMPEG, "-y", "-v", "error", "-stats", "-i", vid]
+    for _, p, _ in vo:
+        cmd += ["-i", p]
+    for p, _, _ in sfx:
+        cmd += ["-i", p]
+    if music:
+        cmd += ["-stream_loop", "-1", "-i", music]
+    duck = "+".join(f"between(t,{at - 0.15:.2f},{at + d + 0.25:.2f})" for at, _, d in vo) or "0"
+    g = [f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.28:enable='{duck}'[orig]"]
+    mixl = ["[orig]"]
+    k = 1
+    for j, (at, p, d) in enumerate(vo):
+        ms = int(at * 1000)
+        g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={vo_gain},adelay={ms}|{ms}[vo{j}]")
+        mixl.append(f"[vo{j}]")
+        k += 1
+    for j, (p, t, v) in enumerate(sfx):
+        ms = int(max(0, t) * 1000)
+        g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={v},adelay={ms}|{ms}[sx{j}]")
+        mixl.append(f"[sx{j}]")
+        k += 1
+    if music:
+        g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={music_gain},"
+                 f"volume=0.45:enable='{duck}'[mu]")
+        mixl.append("[mu]")
+    g.append("".join(mixl) + f"amix=inputs={len(mixl)}:duration=first:normalize=0,alimiter=limit=0.95[a]")
+    cmd += ["-filter_complex", ";".join(g), "-map", "0:v", "-map", "[a]", "-c:v", "copy",
+            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
+    run(cmd, quiet=False)
+    return out
+
+
 def cmd_make(pdir, plan_path, a):
     plan = json.load(open(plan_path))
     tl = timeline(plan)
@@ -192,32 +228,8 @@ def cmd_make(pdir, plan_path, a):
         files = make_sfx(os.path.join(pdir, "sfx"))
         sfx = [(files[k], t, v) for k, t, v in sfx_events(tl) if t < total - 0.3]
 
-    if not vo and not sfx:
-        raise SystemExit(col("✗ na voice lines na SFX.", "r"))
-    cmd = [FFMPEG, "-y", "-v", "error", "-stats", "-i", vid]
-    for _, p, _ in vo:
-        cmd += ["-i", p]
-    for p, _, _ in sfx:
-        cmd += ["-i", p]
-    duck = "+".join(f"between(t,{at - 0.15:.2f},{at + d + 0.25:.2f})" for at, _, d in vo) or "0"
-    g = [f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.28:enable='{duck}'[orig]"]
-    mix = ["[orig]"]
-    k = 1
-    for j, (at, p, d) in enumerate(vo):
-        ms = int(at * 1000)
-        g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={a.vo_gain},adelay={ms}|{ms}[vo{j}]")
-        mix.append(f"[vo{j}]")
-        k += 1
-    for j, (p, t, v) in enumerate(sfx):
-        ms = int(max(0, t) * 1000)
-        g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={v},adelay={ms}|{ms}[sx{j}]")
-        mix.append(f"[sx{j}]")
-        k += 1
-    g.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0,alimiter=limit=0.95[a]")
     out = os.path.splitext(vid)[0] + "_PRO.mp4"
-    cmd += ["-filter_complex", ";".join(g), "-map", "0:v", "-map", "[a]", "-c:v", "copy",
-            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
-    run(cmd, quiet=False)
+    mix(vid, vo, sfx, out, a.vo_gain)
     print(col(f"  ✓ {out}  ({len(vo)} commentary lines, {len(sfx)} SFX)", "g"))
     return out
 
