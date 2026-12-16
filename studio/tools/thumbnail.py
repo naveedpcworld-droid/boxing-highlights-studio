@@ -30,7 +30,7 @@ FLAGS = {
 
 
 def _font(size, bold=True):
-    cands = ["/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    cands = [os.path.join(STUDIO, "templates", "fonts", "Anton-Regular.ttf"),"/System/Library/Fonts/Supplemental/Arial Bold.ttf",
              "/System/Library/Fonts/Supplemental/Impact.ttf",
              "/Library/Fonts/Arial Bold.ttf",
              "C:/Windows/Fonts/ariblk.ttf", "C:/Windows/Fonts/impact.ttf",
@@ -251,9 +251,28 @@ def grab_frame(spec):
     return cover(im, cx)
 
 
+def _face_box(im):
+    try:
+        import numpy as np, persons as P
+        if not P.available():
+            return None
+        fs = P.faces(np.asarray(im.convert("RGB"))[:, :, ::-1].copy(), 0.04)
+        if not fs:
+            return None
+        big = max(f[3] for f in fs)
+        fs = [f for f in fs if f[3] >= 0.5 * big]
+        return (min(f[0] for f in fs), min(f[1] for f in fs), max(f[0] + f[2] for f in fs), max(f[1] + f[3] for f in fs))
+    except Exception:
+        return None
+
+
 def cover(im, cx=0.5):
-    """16:9 1280x720 bhar do; kaat-na pade to action (cx) ke beech se, upar-neeche se kam."""
+    """16:9 1280x720 bhar do — CHEHRE hamesha poore andar (face detect), warna action (cx) ke beech se."""
     r = W / H
+    fb = _face_box(im)
+    if fb:
+        fx = (fb[0] + fb[2]) / 2 / im.width
+        cx = fx
     if im.width / im.height > r:
         nw = int(im.height * r)
         x = int(min(max(cx * im.width - nw / 2, 0), im.width - nw))
@@ -261,6 +280,11 @@ def cover(im, cx=0.5):
     else:
         nh = int(im.width / r)
         y = int((im.height - nh) * 0.35)            # sar na kate: upar se kam kaato
+        if fb:                                       # chehre ke upar thodi jagah, chehra poora andar
+            fh = fb[3] - fb[1]
+            y = int(min(max(fb[1] - 0.5 * fh, 0), im.height - nh))
+            if fb[3] > y + nh:
+                y = int(max(0, fb[3] + 0.2 * fh - nh))
         im = im.crop((0, y, im.width, y + nh))
     from PIL import ImageEnhance
     im = im.resize((W, H), Image.LANCZOS)

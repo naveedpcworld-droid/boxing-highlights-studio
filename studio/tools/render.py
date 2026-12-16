@@ -86,11 +86,25 @@ def _badge_png(text, path, h):
     return path
 
 
+FONTS = os.path.join(STUDIO, "templates", "fonts")
+
+
 def _font(size, bold=True):
+    """bold='impact' -> Anton (bade titles) · 'bebas' -> Bebas Neue (subs) · True -> Oswald Bold. Repo mein OFL fonts."""
     from PIL import ImageFont
-    for c in (["/System/Library/Fonts/Supplemental/Impact.ttf", "C:/Windows/Fonts/impact.ttf"] if bold == "impact" else []) + \
-             ["/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/Library/Fonts/Arial Bold.ttf",
-              "C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
+    pick = {"impact": "Anton-Regular.ttf", "bebas": "BebasNeue-Regular.ttf"}.get(bold, "Oswald-Variable.ttf")
+    p = os.path.join(FONTS, pick)
+    if os.path.exists(p):
+        f = ImageFont.truetype(p, size)
+        if pick.startswith("Oswald"):
+            try:
+                f.set_variation_by_name("Bold")
+            except Exception:
+                pass
+        return f
+    for c in ["/System/Library/Fonts/Supplemental/Impact.ttf", "C:/Windows/Fonts/impact.ttf",
+              "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "C:/Windows/Fonts/arialbd.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]:
         if os.path.exists(c):
             return ImageFont.truetype(c, size)
     return ImageFont.load_default()
@@ -102,81 +116,164 @@ def _fit(draw, text, font_fn, size, maxw):
     return font_fn(size)
 
 
+def _spaced(text, n=1):
+    return (" " * n).join(list(text)) if n else text
+
+
+def _shadow_text(im, xy, text, font, fill, anchor="mm", blur=8, alpha=200):
+    from PIL import Image, ImageDraw, ImageFilter
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).text((xy[0] + 3, xy[1] + 4), text, font=font, fill=(0, 0, 0, alpha), anchor=anchor)
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+    ImageDraw.Draw(im).text(xy, text, font=font, fill=fill, anchor=anchor)
+
+
+RED = (226, 28, 36)
+
+
 def card_png(path, W, H, big="", title="", sub=""):
-    """Full-screen card (countdown '#5' + 'VS WLADIMIR KLITSCHKO' + '29 APR 2017 · TKO ROUND 11'). Transparent PNG."""
-    from PIL import Image, ImageDraw
+    """Cinematic card: (#5 bada, safed) + TITLE (Anton) + laal patli line + sub (Bebas, letter-spaced). Transparent PNG."""
+    from PIL import Image, ImageDraw, ImageFilter
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    # vignette: kinare gehre
+    vg = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(vg).ellipse([-W * 0.25, -H * 0.35, W * 1.25, H * 1.35], fill=255)
+    vg = vg.filter(ImageFilter.GaussianBlur(min(W, H) // 6))
+    dark = Image.new("RGBA", (W, H), (0, 0, 0, 170))
+    dark.putalpha(Image.eval(vg, lambda v: int(170 * (1 - v / 255))))
+    im.alpha_composite(dark)
     d = ImageDraw.Draw(im)
     u = min(W, H)
-    y = H * (0.30 if big else 0.40)
+    y = H * (0.36 if big else 0.45)
     if big:
-        f = _fit(d, big, lambda z: _font(z, "impact"), int(u * 0.42), W * 0.9)
-        d.text((W / 2, y), big, font=f, fill=(255, 214, 0), anchor="mm", stroke_width=max(3, u // 120), stroke_fill=(0, 0, 0))
-        y += u * 0.26
+        f = _fit(d, big, lambda z: _font(z, "impact"), int(u * 0.36), W * 0.8)
+        _shadow_text(im, (W / 2, y), big, f, (255, 255, 255, 255))
+        bb = d.textbbox((W / 2, y), big, font=f, anchor="mm")
+        d.rectangle([bb[0], bb[3] + u * 0.012, bb[0] + (bb[2] - bb[0]) * 0.35, bb[3] + u * 0.022], fill=RED)
+        y = bb[3] + u * 0.11
     if title:
-        f = _fit(d, title.upper(), lambda z: _font(z, "impact"), int(u * (0.11 if big else 0.15)), W * 0.9)
-        d.text((W / 2, y), title.upper(), font=f, fill=(255, 255, 255), anchor="mm", stroke_width=max(2, u // 200), stroke_fill=(0, 0, 0))
-        y += u * 0.11
+        f = _fit(d, title.upper(), lambda z: _font(z, "impact"), int(u * (0.085 if big else 0.12)), W * 0.88)
+        _shadow_text(im, (W / 2, y), title.upper(), f, (255, 255, 255, 255))
+        y += u * (0.085 if big else 0.10)
     if sub:
-        f = _fit(d, sub.upper(), _font, int(u * 0.05), W * 0.9)
-        tw = d.textlength(sub.upper(), font=f)
-        d.rectangle([W / 2 - tw / 2 - 18, y - u * 0.04, W / 2 + tw / 2 + 18, y + u * 0.04], fill=(200, 16, 30, 230))
-        d.text((W / 2, y), sub.upper(), font=f, fill=(255, 255, 255), anchor="mm")
+        t = _spaced(sub.upper(), 1)
+        f = _fit(d, t, lambda z: _font(z, "bebas"), int(u * 0.048), W * 0.86)
+        d.text((W / 2, y), t, font=f, fill=(230, 230, 230, 255), anchor="mm")
+        tw = d.textlength(t, font=f)
+        d.rectangle([W / 2 - tw / 2 - u * 0.04, y - 1, W / 2 - tw / 2 - u * 0.015, y + 2], fill=RED)
+        d.rectangle([W / 2 + tw / 2 + u * 0.015, y - 1, W / 2 + tw / 2 + u * 0.04, y + 2], fill=RED)
+    im.save(path)
+    return path
+
+
+def ovcard_png(path, W, H, big="", title="", sub=""):
+    """Broadcast-style graphic CHALTI footage ke upar (koi black screen nahi): '#5' + naam + sub, baayen-neeche.
+    Halka kaala gradient sirf text ke peeche taake parha jaye."""
+    from PIL import Image, ImageDraw
+    u = min(W, H)
+    fb = _font(int(u * 0.20), "impact") if big else None
+    f1 = _font(int(u * 0.068), "impact")
+    st = _spaced(sub.upper(), 1)
+    f2 = _font(int(u * 0.042), "bebas")
+    tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    bw = tmp.textlength(big, font=fb) + u * 0.03 if big else 0
+    tw = max(tmp.textlength(title.upper(), font=f1), tmp.textlength(st, font=f2))
+    w = int(min(W * 0.92, bw + tw + u * 0.09))
+    h = int(u * (0.22 if big else 0.15))
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for xx in range(w):
+        d.line([(xx, 0), (xx, h)], fill=(6, 6, 8, int(185 * (1 - xx / w) ** 0.9)))
+    x = int(u * 0.025)
+    if big:
+        _shadow_text(im, (x, h * 0.53), big, fb, (255, 255, 255, 255), anchor="lm", blur=5)
+        x += int(bw)
+        d.rectangle([x - u * 0.012, h * 0.2, x - u * 0.007, h * 0.8], fill=RED)
+        x += int(u * 0.01)
+    d.text((x, h * (0.42 if big else 0.38)), title.upper(), font=f1, fill=(255, 255, 255), anchor="lm")
+    if sub:
+        d.text((x, h * (0.72 if big else 0.80)), st, font=f2, fill=RED, anchor="lm")
+    im.save(path)
+    return path
+
+
+def ovtitle_png(path, W, H, title="", sub=""):
+    """Video ka title CHALTI footage ke upar (beech mein, shadow, laal underline) — black screen nahi."""
+    from PIL import Image, ImageDraw
+    u = min(W, H)
+    tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    f1 = _fit(tmp, title.upper(), lambda z: _font(z, "impact"), int(u * 0.11), W * 0.86)
+    st = _spaced(sub.upper(), 1)
+    f2 = _font(int(u * 0.045), "bebas")
+    bb = tmp.textbbox((0, 0), title.upper(), font=f1)
+    w, h = int(min(W * 0.95, bb[2] - bb[0] + u * 0.1)), int(bb[3] - bb[1] + u * (0.13 if sub else 0.08))
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    _shadow_text(im, (w / 2, (bb[3] - bb[1]) / 2 + u * 0.02), title.upper(), f1, (255, 255, 255, 255), blur=10, alpha=230)
+    d = ImageDraw.Draw(im)
+    d.rectangle([w * 0.42, (bb[3] - bb[1]) + u * 0.04, w * 0.58, (bb[3] - bb[1]) + u * 0.048], fill=RED)
+    if sub:
+        d.text((w / 2, h - u * 0.035), st, font=f2, fill=(235, 235, 235), anchor="mm")
     im.save(path)
     return path
 
 
 def chapter_png(path, W, H, title="", sub=""):
-    """BLTV-style chapter card: neeche-baayen bada LAAL heading + safed sub (bg = black-white frame/photo)."""
-    from PIL import Image, ImageDraw
+    """Documentary chapter card (BLTV/YouTube Boxing): neeche gradient, laal patti + bada safed TITLE + chhota sub."""
+    from PIL import Image, ImageDraw, ImageFilter
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    g = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(g).rectangle([0, int(H * 0.50), W, H], fill=215)
+    im.paste((0, 0, 0, 255), (0, 0), g.filter(ImageFilter.GaussianBlur(70)))
     d = ImageDraw.Draw(im)
     u = min(W, H)
-    g = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(g).rectangle([0, int(H * 0.55), W, H], fill=200)
-    from PIL import ImageFilter
-    im.paste((0, 0, 0, 255), (0, 0), g.filter(ImageFilter.GaussianBlur(60)))
-    d = ImageDraw.Draw(im)
-    x = int(W * 0.06)
-    f1 = _fit(d, title.upper(), lambda z: _font(z, "impact"), int(u * 0.12), W * 0.88)
-    d.text((x, int(H * 0.80)), title.upper(), font=f1, fill=(225, 25, 35), anchor="ls", stroke_width=2, stroke_fill=(0, 0, 0))
+    x = int(W * 0.07)
+    yb = int(H * 0.82)
+    f1 = _fit(d, title.upper(), lambda z: _font(z, "impact"), int(u * 0.13), W * 0.84)
+    tb = d.textbbox((x, yb), title.upper(), font=f1, anchor="ls")
+    d.rectangle([x, tb[1] - u * 0.045, x + u * 0.09, tb[1] - u * 0.032], fill=RED)
+    _shadow_text(im, (x, yb), title.upper(), f1, (255, 255, 255, 255), anchor="ls")
     if sub:
-        f2 = _fit(d, sub.upper(), _font, int(u * 0.045), W * 0.88)
-        d.text((x, int(H * 0.80) + int(u * 0.07)), sub.upper(), font=f2, fill=(240, 240, 240), anchor="ls")
+        t = _spaced(sub.upper(), 1)
+        f2 = _fit(d, t, lambda z: _font(z, "bebas"), int(u * 0.05), W * 0.84)
+        d.text((x, yb + int(u * 0.065)), t, font=f2, fill=(225, 28, 36, 255), anchor="ls")
     im.save(path)
     return path
 
 
 def caption_png(path, W, H, text):
-    """YouTube-Boxing style hype caption: BADA CAPS safed text, kaala outline (KO / soundbite par)."""
+    """Hype caption: BADA safed text (Anton), soft shadow — KO / soundbite par."""
     from PIL import Image, ImageDraw
     u = min(W, H)
     t = text.upper()
     tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
-    f = _fit(tmp, t, lambda z: _font(z, "impact"), int(u * 0.085), W * 0.9)
-    bb = tmp.textbbox((0, 0), t, font=f, stroke_width=4)
-    im = Image.new("RGBA", (bb[2] - bb[0] + 20, bb[3] - bb[1] + 20), (0, 0, 0, 0))
-    ImageDraw.Draw(im).text((10 - bb[0], 10 - bb[1]), t, font=f, fill=(255, 255, 255), stroke_width=4, stroke_fill=(0, 0, 0))
+    f = _fit(tmp, t, lambda z: _font(z, "impact"), int(u * 0.09), W * 0.9)
+    bb = tmp.textbbox((0, 0), t, font=f)
+    im = Image.new("RGBA", (bb[2] - bb[0] + 40, bb[3] - bb[1] + 40), (0, 0, 0, 0))
+    _shadow_text(im, (im.width / 2, im.height / 2), t, f, (255, 255, 255, 255))
+    d = ImageDraw.Draw(im)
+    d.rectangle([im.width * 0.38, im.height - 8, im.width * 0.62, im.height - 4], fill=RED)
     im.save(path)
     return path
 
 
 def lower_png(path, W, H, title="", sub=""):
-    """Lower third: 'VS DOMINIC BREAZEALE' / 'JUNE 2016 · TKO ROUND 7'. Transparent PNG (apne size ka)."""
+    """Lower third: laal patti + safed TITLE (Anton) + sub (Bebas) halke kaale gradient par."""
     from PIL import Image, ImageDraw
     u = min(W, H)
-    f1, f2 = _font(int(u * 0.055), "impact"), _font(int(u * 0.034))
+    f1, f2 = _font(int(u * 0.058), "impact"), _font(int(u * 0.040), "bebas")
+    st = _spaced(sub.upper(), 1)
     tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
-    w = int(max(tmp.textlength(title.upper(), font=f1), tmp.textlength(sub.upper(), font=f2)) + u * 0.08)
+    w = int(max(tmp.textlength(title.upper(), font=f1), tmp.textlength(st, font=f2)) + u * 0.10)
     w = min(w, int(W * 0.92))
-    h = int(u * 0.13)
+    h = int(u * 0.14)
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rectangle([0, 0, w, int(h * 0.58)], fill=(12, 12, 14, 225))
-    d.rectangle([0, int(h * 0.58), w, h], fill=(200, 16, 30, 235))
-    d.rectangle([0, 0, int(u * 0.012), h], fill=(255, 214, 0, 255))
-    d.text((int(u * 0.03), int(h * 0.29)), title.upper(), font=f1, fill=(255, 255, 255), anchor="lm")
-    d.text((int(u * 0.03), int(h * 0.79)), sub.upper(), font=f2, fill=(255, 255, 255), anchor="lm")
+    for xx in range(w):                       # baayen se daayen fade hota kaala
+        a = int(200 * (1 - xx / w) ** 0.8)
+        d.line([(xx, 0), (xx, h)], fill=(8, 8, 10, a))
+    d.rectangle([0, 0, int(u * 0.010), h], fill=RED)
+    d.text((int(u * 0.03), int(h * 0.36)), title.upper(), font=f1, fill=(255, 255, 255), anchor="lm")
+    d.text((int(u * 0.03), int(h * 0.80)), st, font=f2, fill=(226, 28, 36), anchor="lm")
     im.save(path)
     return path
 
@@ -282,12 +379,17 @@ def _part(job):
         g += f";[{cur}]tpad=stop_mode=clone:stop_duration={float(sg['freeze']):.2f}[vz]"
         cur = "vz"
     for k, (png, x, y, t0, t1) in enumerate(overlays or []):
-        cmd += ["-loop", "1", "-t", f"{dur:.3f}", "-i", png]
-        g += f";[{cur}][{k + 1}:v]overlay={x}:{y}:enable='between(t,{t0:.2f},{t1:.2f})'[ov{k}]"
+        cmd += ["-loop", "1", "-framerate", "30", "-t", f"{dur:.3f}", "-i", png]
+        fo = max(t0, t1 - 0.3)
+        g += (f";[{k + 1}:v]format=rgba,fade=t=in:st={t0:.2f}:d=0.3:alpha=1,"
+              f"fade=t=out:st={fo:.2f}:d=0.3:alpha=1[ol{k}]")           # text aahista aata/jata hai
+        g += f";[{cur}][ol{k}]overlay={x}:{y}:enable='between(t,{t0:.2f},{t1:.2f})'[ov{k}]"
         cur = f"ov{k}"
     fx = []
     if sg.get("_flash"):
         fx.append("fade=t=in:st=0:d=0.12:color=white")
+    if sg.get("kind") == "card":
+        fx.append("fade=t=in:st=0:d=0.25")                             # card par halka dip-to-black (cinematic)
     if fade_in:
         fx.append("fade=t=in:st=0:d=0.4")
     if fade_out:
@@ -399,19 +501,41 @@ def render(plan, plan_dir, preset="veryfast", crf=21):
         sg["_speed"] = spd
         sg["_flash"] = p.get("cut") == "flash" and i > 0
         ov = []
-        if sg.get("kind") == "photo":                 # purani tasveer: blur bg + poori tasveer + aahista zoom (koi shake nahi)
+        src_i = inputs[sg["in"]]
+        is_img = src_i.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+        sc_img = None
+        if is_img and (sg.get("kind") == "photo" or sg.get("style") == "chapter"):
+            try:                                       # chehra-safe crop (chehra hamesha poora, upar ki taraf)
+                import persons as P
+                sc_img = P.smart_crop(src_i, W / H, os.path.join(tmp, f"sc{i}.jpg")) if P.available() else None
+            except Exception:
+                sc_img = None
+            if sc_img:
+                src_i = sc_img
+        if sg.get("kind") == "photo":                 # tasveer: chehra-safe fill (ya poori tasveer blur bg par) + aahista zoom
             nfr = int(dur * 30) + 2
-            vg = (f"[0:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=decrease,setsar=1,split[pb{i}][pf{i}];"
-                  f"[pb{i}]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:3,"
-                  f"eq=brightness=-0.3[pbb{i}];"
-                  f"[pf{i}]scale={int(W * 0.92)}:{int(H * 0.92)}:force_original_aspect_ratio=decrease[pff{i}];"
-                  f"[pbb{i}][pff{i}]overlay=(W-w)/2:(H-h)/2,scale={W * 2}:{H * 2},"
-                  f"zoompan=z='1+0.06*on/{nfr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps=30,"
-                  f"setsar=1[v{i}]")
+            if sc_img:
+                vg = (f"[0:v]scale={W * 2}:{H * 2},setsar=1,"
+                      f"zoompan=z='1+0.05*on/{nfr}':x='iw/2-(iw/zoom/2)':y='ih*0.35-(ih/zoom*0.35)':d=1:s={W}x{H}:fps=30,"
+                      f"setsar=1[v{i}]")
+            else:
+                vg = (f"[0:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=decrease,setsar=1,split[pb{i}][pf{i}];"
+                      f"[pb{i}]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:3,"
+                      f"eq=brightness=-0.3[pbb{i}];"
+                      f"[pf{i}]scale={int(W * 0.92)}:{int(H * 0.92)}:force_original_aspect_ratio=decrease[pff{i}];"
+                      f"[pbb{i}][pff{i}]overlay=(W-w)/2:(H-h)/2,scale={W * 2}:{H * 2},"
+                      f"zoompan=z='1+0.04*on/{nfr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps=30,"
+                      f"setsar=1[v{i}]")
             sg["silent"] = True
         elif sg.get("kind") == "card" and sg.get("style") == "chapter":   # black-white tasveer + laal heading
-            vg = (f"[0:v]setpts=PTS-STARTPTS,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-                  f"hue=s=0,eq=contrast=1.15:brightness=-0.05,setsar=1[v{i}]")
+            if is_img and not sc_img:                  # chehra-safe crop na ho saka -> poori tasveer, blur bg (kuch nahi katta)
+                vg = (f"[0:v]setpts=PTS-STARTPTS,hue=s=0,split[cb{i}][cf{i}];"
+                      f"[cb{i}]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:3,eq=brightness=-0.35[cbb{i}];"
+                      f"[cf{i}]scale={W}:{H}:force_original_aspect_ratio=decrease[cff{i}];"
+                      f"[cbb{i}][cff{i}]overlay=(W-w)/2:(H-h)/2,eq=contrast=1.15,setsar=1[v{i}]")
+            else:
+                vg = (f"[0:v]setpts=PTS-STARTPTS,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                      f"hue=s=0,eq=contrast=1.15:brightness=-0.05,setsar=1[v{i}]")
             sg["silent"] = True
             ov.append((chapter_png(os.path.join(tmp, f"c{i}.png"), W, H, sg.get("title", ""), sg.get("sub", "")),
                        0, 0, 0, dur))
@@ -432,6 +556,24 @@ def render(plan, plan_dir, preset="veryfast", crf=21):
             band = (H - sg.get("_fgh", H)) / 2
             y = int((band - ch_) / 2) if band >= ch_ + 10 else int(H * 0.80 - ch_)
             ov.append((cp, (W - cw_) // 2, max(4, y), 0.2, dur))
+        if sg.get("ovcard") or sg.get("ovtitle"):
+            from PIL import Image as _I
+            band = (H - sg.get("_fgh", H)) / 2
+            if sg.get("ovcard"):
+                oc = sg["ovcard"]
+                op = ovcard_png(os.path.join(tmp, f"oc{i}.png"), W, H, oc.get("big", ""), oc.get("title", ""), oc.get("sub", ""))
+                ow, oh = _I.open(op).size
+                if band >= oh + 12:                    # vertical: blur patti mein, fighters par nahi
+                    x, y = (W - ow) // 2, int(H - band + (band - oh) / 2)
+                else:
+                    x, y = int(W * 0.035), int(H - oh - H * 0.07)
+                ov.append((op, x, y, 0.2, min(dur, float(oc.get("dur", 3.5)))))
+            if sg.get("ovtitle"):
+                ot = sg["ovtitle"]
+                op = ovtitle_png(os.path.join(tmp, f"ot{i}.png"), W, H, ot.get("title", ""), ot.get("sub", ""))
+                ow, oh = _I.open(op).size
+                y = int((band - oh) / 2) if band >= oh + 12 else int((H - oh) / 2)
+                ov.append((op, (W - ow) // 2, max(6, y), 0.15, min(dur, float(ot.get("dur", 3.0)))))
         if sg.get("lower"):
             lw = sg["lower"]
             lp = lower_png(os.path.join(tmp, f"l{i}.png"), W, H, lw.get("title", ""), lw.get("sub", ""))
@@ -443,7 +585,7 @@ def render(plan, plan_dir, preset="veryfast", crf=21):
             else:
                 x, y = int(W * 0.04), int(H - lh_ - H * 0.07)
             ov.append((lp, x, y, 0.3, min(dur, float(lw.get("dur", 4.0)))))
-        jobs.append((i, sg, inputs[sg["in"]], vg, dur, mute, has_audio[sg["in"]], ov, i == 0, i == n - 1,
+        jobs.append((i, sg, src_i, vg, dur, mute, has_audio[sg["in"]], ov, i == 0, i == n - 1,
                      preset, crf, os.path.join(tmp, f"p{i:04d}.ts")))
         tot += dur
     from concurrent.futures import ThreadPoolExecutor
@@ -468,7 +610,32 @@ def render(plan, plan_dir, preset="veryfast", crf=21):
     _sh.rmtree(tmp, ignore_errors=True)
     w, h = probe_wh(out)
     print(col(f"  ✓ DONE  {out}  ({w}x{h} · {probe_dur(out):.1f}s)", "g"))
+    qc_faces(out, plan, plan_dir, jobs)
     return out
+
+
+def qc_faces(out, plan, plan_dir, jobs):
+    """AUTOMATIC QC: koi bada chehra kinare par kata to nahi (jo source mein poora tha). qc.json likhta hai."""
+    try:
+        import persons as P
+        if not P.available():
+            print(col("  ⚠️ QC (chehre) skip — opencv-python-headless install karo", "y"))
+            return None
+        tl, t = [], 0.0
+        for j in jobs:
+            tl.append((t, t + j[4], j[1]))
+            t += j[4]
+        probs = P.face_cut_qc(out, plan, plan_dir, tl)
+    except Exception as e:
+        print(col(f"  ⚠️ QC chal nahi saka: {e}", "y"))
+        return None
+    json.dump({"video": os.path.basename(out), "face_cut": probs}, open(os.path.splitext(out)[0] + ".qc.json", "w"), indent=1)
+    if probs:
+        print(col(f"  ❌ QC FAIL: {len(probs)} jagah chehra kata: " + ", ".join(f"{a}s ({k}, {s})" for a, k, s in probs[:8]), "r"))
+        print(col("     -> plan.json mein us segment ka waqt/photo badlo ya 'no_reframe': true, phir render.py", "r"))
+    else:
+        print(col("  ✅ QC PASS: koi chehra nahi kata", "g"))
+    return probs
 
 
 def _has_audio(path):

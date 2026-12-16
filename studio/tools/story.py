@@ -109,7 +109,14 @@ def ensure_sources(pdir, story, h=720):
 
 def tts(text, voice, path, engine="edge"):
     import commentary as C
+    if engine == "auto":
+        import audio_pro as AP
+        engine = "elevenlabs" if AP.key() else "edge"
     if engine == "elevenlabs":
+        import audio_pro as AP
+        AP.tts(text, path)
+        return probe_dur(path)
+    if engine == "elevenlabs-old":
         env = C.load_env()
         if not env.get("ELEVENLABS_API_KEY"):
             raise SystemExit(col("✗ studio/config.env mein ELEVENLABS_API_KEY (student ki APNI key).", "r"))
@@ -148,12 +155,14 @@ def pick_clips(src, lo, hi, need, clip=2.6, gap=2.0):
 
 
 STYLE = {   # har template ki defaults (competitor analysis 2026-12-16 se)
-    "countdown":     dict(card="big", lower=False, clip=2.6, vo=True, replay=True),     # Boxing Extra / V Top 10
-    "night":         dict(card="big", lower=False, clip=2.6, vo=True, replay=True),     # ek fight ki kahani
-    "story":         dict(card=None, lower=True, clip=2.4, vo=True, replay=True),       # VoteSport fighter story
-    "life":          dict(card="chapter", lower=False, clip=3.2, vo=True, replay=True), # YouTube Boxing / BLTV life story
-    "greatest-hits": dict(card="chapter", lower=False, clip=2.6, vo=True, replay=False),# BLTV "Greatest Hits" career
-    "fast":          dict(card=None, lower=True, clip=1.5, vo=False, replay=True),      # BLTV speed/power compilation
+    # card: "overlay" = chalti footage ke upar broadcast-style graphic (koi black screen NAHI) · "chapter" = B&W photo card
+    # (sirf jab photo ho) · None = koi text nahi (VoteSport: screen par apna text bilkul nahi, sirf narration + footage)
+    "countdown":     dict(card="overlay", lower=False, clip=2.6, vo=True, replay=True),   # Boxing Extra / V Top 10
+    "night":         dict(card="overlay", lower=False, clip=2.6, vo=True, replay=True),   # ek fight ki kahani
+    "story":         dict(card=None, lower=False, clip=2.4, vo=True, replay=True),        # VoteSport fighter story
+    "life":          dict(card="chapter", lower=False, clip=3.2, vo=True, replay=True),   # YouTube Boxing / BLTV life story
+    "greatest-hits": dict(card="overlay", lower=False, clip=2.6, vo=True, replay=False),  # BLTV "Greatest Hits" career
+    "fast":          dict(card="overlay", lower=False, clip=1.5, vo=False, replay=True),  # BLTV speed/power compilation
 }
 
 
@@ -182,7 +191,7 @@ def build(pdir, story, fmt, args):
     def say(text, key):
         if not text or no_vo:
             return None, 0.0
-        p = os.path.join(vdir, f"{key}_{hashlib.sha1((voice + text).encode()).hexdigest()[:8]}.mp3")
+        p = os.path.join(vdir, f"{key}_{hashlib.sha1((voice + args.engine + text).encode()).hexdigest()[:8]}.mp3")
         d = probe_dur(p) if os.path.exists(p) else tts(text, voice, p, args.engine)
         return p, d
 
@@ -207,7 +216,7 @@ def build(pdir, story, fmt, args):
             if p:
                 vo.append((s0 + 0.2, p, d))
             sb = add({"in": inp(src_path(pdir, it)), "s": pk - 0.6, "e": pk + 2.0, "kind": "hook",
-                      "caption": it.get("caption", "") if style in ("life", "story") else ""}, 2.6)
+                      "caption": it.get("caption", "")}, 2.6)
             sfx_ev.append(("impact", sb + 0.6, 0.6))
     else:
         hp, hd = say(hv if isinstance(hv, str) else " ".join(hv), "hook")
@@ -229,24 +238,20 @@ def build(pdir, story, fmt, args):
     fs = src_path(pdir, first)
     bg = (first.get("ko") or first.get("window") or [60, 70])[0]
     # ---- 2) STING (BLTV: "Welcome back to Greatest Hits") + TITLE CARD
-    if story.get("sting"):
-        sg = story["sting"]
-        sp, sd = say(sg.get("vo", ""), "sting")
-        dur_s = max(2.0, sd + 0.6)
-        s_at = add({"in": inp(fs), "s": max(0, bg - 40), "e": max(0, bg - 40) + dur_s, "kind": "card",
-                    "title": sg.get("title", ""), "sub": sg.get("sub", "")}, dur_s)
-        sfx_ev.append(("whoosh", s_at - 0.1, 0.6))
+    if story.get("sting") or (story.get("title_card") or {}).get("title"):
+        # sting / title = chalti footage (hook ka aakhri lamha) ke upar — black screen nahi
+        sg_ = story.get("sting") or {}
+        tc = story.get("title_card") or {}
+        sp, sd = say(sg_.get("vo", ""), "sting")
+        dur_s = max(3.0, sd + 0.8)
+        src_t = src_path(pdir, order[-1]) if kos else fs
+        tb = (order[-1]["ko"][1] + 1) if kos else bg
+        s_at = add({"in": inp(src_t), "s": tb, "e": tb + dur_s, "kind": "title",
+                    "ovtitle": {"title": tc.get("title") or sg_.get("title", ""), "sub": tc.get("sub") or sg_.get("sub", ""),
+                                "dur": dur_s - 0.2}}, dur_s)
+        sfx_ev.append(("boom", s_at + 0.1, 0.7))
         if sp:
             vo.append((s_at + 0.3, sp, sd))
-    tc = story.get("title_card")
-    if tc is None:
-        tc = {"title": story.get("title", "")}
-    if tc and tc.get("title"):
-        tc_at = add({"in": inp(fs), "s": max(0, bg - 12), "e": max(0, bg - 12) + 2.6, "kind": "card",
-                     "title": tc.get("title", ""), "sub": tc.get("sub", "")}, 2.6)
-        sfx_ev.append(("impact", tc_at + 0.05, 0.9))
-        if style != "fast":
-            sfx_ev.append(("bell", tc_at + 0.2, 0.5))
 
     # ---- 3) CHAPTERS
     for k, it in enumerate(items):
@@ -257,6 +262,14 @@ def build(pdir, story, fmt, args):
         photos = [os.path.join(pdir, x) if not os.path.isabs(x) else x for x in it.get("photos", [])]
         photos = [x for x in photos if os.path.exists(x)]
         card = it.get("card", st["card"])
+        if card == "chapter" and not photos:
+            card = "overlay"                           # photo nahi -> footage ke upar graphic (black card nahi)
+        ovc = None
+        if card == "overlay" and (it.get("label") or it.get("title")):
+            ovc = {"big": it.get("label", "") if style == "countdown" else "", "title": it.get("title", ""),
+                   "sub": it.get("sub", ""), "dur": 3.6}
+            sfx_ev.append(("whoosh", t - 0.1, 0.4))
+            card = None
         if card and (it.get("label") or it.get("title")):
             if card == "chapter":                      # black-white photo/frame + laal heading (BLTV / life story)
                 if photos:
@@ -299,6 +312,9 @@ def build(pdir, story, fmt, args):
         clips = pick_clips(src, lo, hi, need, clip=st["clip"]) if (src and need > 0.5) else []
         for j, (a, b) in enumerate(clips):
             sg = {"in": ii, "s": round(a, 2), "e": round(b, 2)}
+            if j == 0 and ovc:
+                sg["ovcard"] = ovc
+                ovc = None
             if j == 0 and not photos and st["lower"] and (it.get("title") or it.get("sub")):
                 sg["lower"] = {"title": it.get("title", ""), "sub": it.get("sub", "")}
             c0 = add(sg, b - a)
@@ -309,8 +325,16 @@ def build(pdir, story, fmt, args):
         for a, b in it.get("soundbites", []) if src else []:     # asli commentary / fighter quote (narration nahi)
             add({"in": ii, "s": a, "e": b, "kind": "soundbite", "caption": it.get("sb_caption", "")}, b - a)
         if ko:
-            k_at = add({"in": ii, "s": ko[0], "e": ko[1], "kind": "ko", "caption": it.get("caption", "")}, ko[1] - ko[0])
-            sfx_ev.append(("impact", k_at + max(0.5, (ko[1] - ko[0]) * 0.55), 0.6))
+            ksg = {"in": ii, "s": ko[0], "e": ko[1], "kind": "ko", "caption": it.get("caption", "")}
+            if ovc:
+                ksg["ovcard"] = ovc
+                ovc = None
+            k_at = add(ksg, ko[1] - ko[0])
+            kp = S.find_ko_peak(src, ko[0], ko[1]) or (ko[0] + (ko[1] - ko[0]) * 0.5)
+            pk_out = k_at + max(0.5, kp - ko[0])
+            sfx_ev.append(("riser", pk_out - 2.0, 0.45))
+            sfx_ev.append(("impact", pk_out, 0.75))
+            sfx_ev.append(("crowd", pk_out + 0.3, 0.35))
             if it.get("replay", st["replay"]):
                 rs = max(ko[0], ko[1] - (2.5 if style == "fast" else 4.0))
                 ap, ad = say(it.get("after_vo", ""), f"af{k}")
@@ -343,10 +367,29 @@ def build(pdir, story, fmt, args):
     raw = R.render(plan, pdir)
     out = os.path.join(pdir, f"out/STORY{tag}.mp4")
     import commentary as C
-    files = C.make_sfx(os.path.join(pdir, "sfx")) if not args.no_sfx else {}
-    sfx = [(files[k], at, v) for k, at, v in sfx_ev if k in files and at < probe_dur(raw) - 0.3]
-    if vo or sfx or args.music:
-        C.mix(raw, vo, sfx, out, 1.7, args.music)
+    import audio_pro as AP
+    files = {}
+    if not args.no_sfx:
+        files = C.make_sfx(os.path.join(pdir, "sfx"))
+        files.update(AP.sfx_pack())                        # ElevenLabs key ho to premium SFX (impact/whoosh/bell/riser/boom/crowd)
+        files.setdefault("riser", files.get("whoosh")); files.setdefault("boom", files.get("impact"))
+        files.setdefault("crowd", None)
+    sfx = [(files[k], at, v) for k, at, v in sfx_ev if files.get(k) and 0 <= at < probe_dur(raw) - 0.3]
+    music = args.music
+    if music == "auto":
+        music = None
+        if AP.key():                                       # ElevenLabs music bed (student ki key) — style ke hisaab se
+            mp = os.path.join(ensure(os.path.join(pdir, "music")), f"bed_{style}.mp3")
+            if not os.path.exists(mp):
+                try:
+                    print(col("  🎵 music bed (ElevenLabs) ...", "c"))
+                    AP.music(story.get("music_prompt") or AP.MUSIC_PROMPTS.get(style, AP.MUSIC_PROMPTS["story"]),
+                             probe_dur(raw) + 2, mp)
+                except Exception as e:
+                    print(col(f"  ⚠️ music nahi bani ({e}) — bina music", "y"))
+            music = mp if os.path.exists(mp) else None
+    if vo or sfx or music:
+        C.mix(raw, vo, sfx, out, 1.7, music, 0.20)
         os.remove(raw)
     else:
         os.replace(raw, out)
@@ -368,6 +411,8 @@ def main():
     ap.add_argument("--no-sfx", action="store_true", dest="no_sfx")
     ap.add_argument("--h", type=int, default=720)
     a = ap.parse_args()
+    if a.music == "none":
+        a.music = None
     pdir = project_dir(a.project)
     sp = os.path.join(pdir, "story.json")
     if a.action == "new":

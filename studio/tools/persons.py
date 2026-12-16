@@ -107,3 +107,100 @@ def fighter_extent(video, s, e, box=(0, 0, 1, 1)):
     except Exception:
         pass
     return res
+
+
+# ---------------- FACES (YuNet) — photos / thumbnails / QC: chehra kabhi na kate ----------------
+FACE_MODEL = os.path.join(STUDIO, "templates", ".models", "yunet.onnx")
+FACE_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+
+
+def faces(img_bgr, min_frac=0.05, thr=0.75):
+    """[(x, y, w, h), ...] bade chehre (frame ki chhoti side ka >= min_frac). img = numpy BGR."""
+    import cv2
+    if not os.path.exists(FACE_MODEL):
+        import urllib.request
+        os.makedirs(os.path.dirname(FACE_MODEL), exist_ok=True)
+        urllib.request.urlretrieve(FACE_URL, FACE_MODEL + ".part")
+        os.replace(FACE_MODEL + ".part", FACE_MODEL)
+    h, w = img_bgr.shape[:2]
+    sc = 960 / max(h, w) if max(h, w) > 960 else 1.0
+    im = cv2.resize(img_bgr, (int(w * sc), int(h * sc))) if sc != 1.0 else img_bgr
+    det = cv2.FaceDetectorYN.create(FACE_MODEL, "", (im.shape[1], im.shape[0]), thr, 0.3, 5000)
+    _, r = det.detect(im)
+    out = []
+    for f in (r if r is not None else []):
+        x, y, fw, fh = [float(v) / sc for v in f[:4]]
+        if fh >= min_frac * min(h, w):
+            out.append((x, y, fw, fh))
+    return out
+
+
+def smart_crop(src_path, aspect, out_path):
+    """Photo ko `aspect` (W/H) mein kaato — saare bade chehre poore andar (upar 0.8x, neeche 2.2x face jagah).
+    Na ho sake (chehra/chehre fit na hon) ya chehra na mile -> None (caller poori tasveer blur bg par dikhaye)."""
+    import cv2
+    img = cv2.imread(src_path)
+    if img is None:
+        return None
+    H, W = img.shape[:2]
+    fs = faces(img, 0.04)
+    if not fs:
+        return None
+    big = max(f[3] for f in fs)
+    fs = [f for f in fs if f[3] >= 0.5 * big]               # chhote / aadhe chehre (peeche wale log) ignore
+    x0 = min(f[0] for f in fs); x1 = max(f[0] + f[2] for f in fs)
+    fh = big
+    y0 = max(0, min(f[1] for f in fs) - 0.6 * fh)
+    y1 = min(H, max(f[1] + f[3] for f in fs) + 0.35 * fh)    # zaroori: poora chehra + thodi thodi (chest optional)
+    x0, x1 = max(0, x0 - 0.35 * fh), min(W, x1 + 0.35 * fh)
+    # sab se bada crop jo aspect par ho aur image ke andar
+    if W / H > aspect:
+        ch, cw = H, H * aspect
+    else:
+        cw, ch = W, W / aspect
+    if cw < (x1 - x0) or ch < (y1 - y0):
+        return None
+    cx = min(max((x0 + x1) / 2 - cw / 2, 0), W - cw)
+    # chehre ke upar margin, chehra upar wale ~40% mein
+    cy = min(max(y0 - 0.10 * ch, 0), H - ch)
+    if cy > y0 or cy + ch < y1:
+        return None
+    crop = img[int(cy):int(cy + ch), int(cx):int(cx + cw)]
+    cv2.imwrite(out_path, crop, [cv2.IMWRITE_JPEG_QUALITY, 93])
+    return out_path
+
+
+def face_cut_qc(out_video, plan, plan_dir, timeline):
+    """Har segment ke beech ka frame: output mein BADA chehra kinare par kata ho aur source mein poora ho -> FAIL.
+    timeline = [(out_start, out_end, seg)]. Return list of problems."""
+    import numpy as np
+    probs = []
+    inputs = [x if os.path.isabs(x) else os.path.join(plan_dir, x) for x in plan["inputs"]]
+
+    def frame(path, t, still=False):
+        if still:
+            import cv2
+            return cv2.imread(path)
+        return _grab(path, t, 960)
+    for a, b, sg in timeline:
+        if sg.get("kind") == "card" and sg.get("style") != "chapter":
+            continue
+        tm = (a + b) / 2
+        out_f = frame(out_video, tm)
+        if out_f is None:
+            continue
+        H, W = out_f.shape[:2]
+        big = [f for f in faces(out_f, 0.10) if f[3] >= 0.10 * H]
+        cut = [f for f in big if f[1] < 2 or f[0] < 2 or f[0] + f[2] > W - 2 or f[1] + f[3] > H - 2]
+        if not cut:
+            continue
+        src = inputs[sg["in"]]
+        still = src.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+        sf = frame(src, (sg["s"] + sg["e"]) / 2, still)
+        if sf is not None:
+            sh, sw = sf.shape[:2]
+            s_cut = [f for f in faces(sf, 0.06) if f[1] < 2 or f[0] < 2 or f[0] + f[2] > sw - 2 or f[1] + f[3] > sh - 2]
+            if s_cut:
+                continue                      # asli footage mein hi chehra kinare par tha — hamari galti nahi
+        probs.append((round(tm, 1), sg.get("kind", "clip"), os.path.basename(src)))
+    return probs

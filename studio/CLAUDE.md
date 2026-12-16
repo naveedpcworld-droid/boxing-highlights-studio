@@ -82,13 +82,14 @@ Student sirf title deta hai — baqi sab tum karo:
    | `countdown` | Boxing Extra, V Top 10 | "Top 5/10 <fighter> Knockouts" — #N cards |
    | `night` | — | "The Night X Destroyed Y" — ek fight, round cards |
    | `story` | VoteSport | "KO Demon! <fighter>" — hook (narrator line ↔ commentator soundbite), naam/saal lower-third |
-   | `life` | YouTube: Boxing & MMA, BLTV Quick Hits | "<fighter>: The Full Story" — bachpan se aaj tak, B&W chapter cards, photos, CAPS hype captions |
+   | `life` | YouTube: Boxing & MMA, BLTV Quick Hits | "<fighter>: The Full Story" — bachpan se aaj tak, B&W photo chapter cards, photos |
    | `greatest-hits` | BLTV Extra "Greatest Hits" | "The Legendary Power Of <fighter>" — sting ("Welcome back to Greatest Hits"), har fight ek chapter, asli commentary soundbites |
    | `fast` | BLTV "When Speed Meets Power" | tez compilation, narration NAHI, 1.5s cuts, SFX, short replays |
    story.json fields: `hook_vo` (text, ya **list** = line ↔ asli soundbite), `sting` {title, sub, vo}, `title_card`,
    items: `url/file`, `title`, `sub`, `label` (#5), `ko` [s,e], `window` [s,e], `vo`, `after_vo`, `photos` [..] (jahan footage
    nahi — bachpan/olympics), `caption` ("BRUTAL KNOCKOUT" — KO par CAPS), `soundbites` [[s,e]] (asli commentary/quote),
-   `card` ("big"/"chapter"/null), `replay`, `build` (fast: kitne second clips).
+   `card` ("overlay"/"chapter"/null), `replay`, `build` (fast: kitne second clips).
+   **Screen par text kam se kam** (CHANNEL-DNA): kabhi black-screen card nahi; graphics chalti footage ke upar kone mein.
    **Tasveer narration se mel khaye** (visual accuracy): 2012 ki baat par 2019 likhi photo nahi. Photos: `research.py photos "<fighter>" --project <p>`
    (Wikipedia page ki free-license photos + CREDITS.txt → description mein credit).
 2. **Facts (HARD — andaza kabhi nahi)** EGO Lite browser se:
@@ -139,6 +140,19 @@ koi jhooti stat / record / naam nahi (sirf on-screen graphic ya pakka source); i
 - `sheet.py <p> --file out/<video>.mp4 --every 4` dekho: chehre/fighters frame mein? intro shuru mein? KO/decision end mein?
   koi corner/kaala/glitch frame? Masla ho to plan.json theek karo → render.py.
 - "✅" sirf tab bolo jab tool ne "✓ DONE" diya aur tumne frames dekh liye.
+
+## PREMIUM awaaz (VoteSport / BLTV level) — student ki APNI ElevenLabs key
+Free voice (edge-tts) basic/robotic lagti hai aur music nahi hota — video "sasti" lagti hai. Pro videos ke liye student se kaho
+ElevenLabs key le (elevenlabs.io → profile → API Keys) aur tum `studio/config.env` mein likho: `ELEVENLABS_API_KEY=...`
+(kabhi chat/git mein mat dikhao). Phir `python3 studio/tools/audio_pro.py check`.
+Key ho to `story.py build` KHUD: narrator **Brian (deep documentary voice)**, style ke hisaab se **music bed** (narration ke
+neeche dab jaata, KO par ubharta), premium **SFX** (impact, riser, boom, crowd, whoosh, bell). Key na ho to free fallback.
+`--music apna_track.mp3` (licensed) ya `--music none`. Voice badalni ho: config.env `ELEVENLABS_VOICE_ID=` (audio_pro.py --help).
+
+## QC (HARD) — har render ke baad tool khud check karta hai
+`✅ QC PASS` ya `❌ QC FAIL: <second> (kind, file)` — FAIL = output mein bada chehra kinare par kata (source mein poora tha).
+FAIL par video student ko **mat do**: us segment ki photo badlo / clip ka waqt badlo / plan.json mein `"no_reframe": true` →
+`render.py` dobara. Photos/thumbnails mein crop khud chehra dekh kar hota hai (persons.py), phir bhi `sheet.py` se aankh se dekho.
 
 ## Scraping / research = EGO Lite browser
 Web se kuch bhi chahiye (facts, news, record, sources check) → pehle `ego-browser skill` (skill: `.claude/skills/ego-browser`).

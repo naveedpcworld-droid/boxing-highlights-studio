@@ -171,9 +171,9 @@ def mix(vid, vo, sfx, out, vo_gain=1.6, music=None, music_gain=0.10):
         g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={v},adelay={ms}|{ms}[sx{j}]")
         mixl.append(f"[sx{j}]")
         k += 1
-    if music:
+    if music:                                          # music: narration ke neeche dab jati hai, KO/montage par ubharti hai
         g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={music_gain},"
-                 f"volume=0.45:enable='{duck}'[mu]")
+                 f"volume=0.35:enable='{duck}',afade=t=out:st={max(0, probe_dur(vid) - 3):.2f}:d=3[mu]")
         mixl.append("[mu]")
     g.append("".join(mixl) + f"amix=inputs={len(mixl)}:duration=first:normalize=0,alimiter=limit=0.95[a]")
     cmd += ["-filter_complex", ";".join(g), "-map", "0:v", "-map", "[a]", "-c:v", "copy",

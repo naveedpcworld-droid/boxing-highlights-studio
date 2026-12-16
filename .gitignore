@@ -37,3 +37,6 @@ studio/research/
 studio/templates/.models/
 studio/projects/*/*.persons.json
 studio/projects/*/photos/
+studio/templates/.sfx/
+studio/projects/*/music/
+studio/projects/*/out/*.qc.json

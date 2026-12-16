@@ -1,5 +1,14 @@
 # Updates
 
+## v1.4 (2026-12-16) — "premium pass" + chehra kabhi na kate
+- **Face-safe crop**: photos, chapter cards, thumbnails — pehle chehra detect (YuNet), crop chehre ko poora andar rakhta hai;
+  na ho sake to poori tasveer blur bg par. Koi chehra beech se nahi katega.
+- **Automatic QC** har render ke baad: bada chehra kinare par kata to ❌ FAIL + second (`*.qc.json`).
+- **Premium audio** (ElevenLabs, student ki apni key): Brian documentary narrator, style-wise music bed (ducking), SFX pack
+  (impact, riser, boom, crowd, whoosh, bell). `audio_pro.py`.
+- **Naya design**: Anton / Bebas Neue / Oswald fonts (OFL, repo mein), cinematic cards (vignette, laal accent), documentary
+  chapter cards, modern lower-thirds, text fade in/out, card par dip-to-black.
+
 ## v1.3 (2026-12-16)
 - 7 viral videos (BLTV Extra, YouTube: Boxing & MMA, VoteSport, Ali Way) frame-by-frame + audio analysis -> `studio/niche/CHANNEL-DNA.md`.
 - Naye story templates: `life` (poori zindagi, B&W chapter cards, photos, CAPS captions), `greatest-hits` (BLTV sting + soundbites),

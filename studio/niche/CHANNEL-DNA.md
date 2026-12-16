@@ -18,6 +18,13 @@ VoteSport https://www.youtube.com/channel/UC5Y03h8JAslS5HEuvQNdVWw · Ali Way Bo
 
 ---
 
+## Screen par text (HARD — sab se aham sabaq)
+**VoteSport / YouTube Boxing apni taraf se screen par text lagbhag NAHI lagate.** Na black-screen title cards, na captions.
+Opponent ka naam/record = broadcast ka apna graphic. Sirf kone mein chhota channel logo. Kahani narration se chalti hai.
+BLTV chapter cards = B&W **photo** par heading (black screen nahi). Countdown channels number **footage ke upar** dikhate hain.
+Tool isi hisaab se: `story` = koi text nahi · `countdown/night/fast/greatest-hits` = chalti footage ke upar broadcast-style
+graphic (kone mein, 3s, fade) · `life` = photo ho to B&W photo chapter card, warna footage graphic.
+
 ## Sab mein common (HAR story video mein ye karo)
 1. **Cold open 10-60s**: sab se zabardast lamhe. Ya **legend ka asli quote** (Tyson: "...") bina music; ya **narrator line ↔
    commentator soundbite** ("The Mexican Terminator!", "It's all over!"); ya 3 KO lagataar sirf asli awaaz ke saath.
@@ -38,7 +45,7 @@ VoteSport https://www.youtube.com/channel/UC5Y03h8JAslS5HEuvQNdVWw · Ali Way Bo
 - Har fight: stat card → narration → KO (asli awaaz) → replay. 25-40 min.
 
 ## Formula 2 — "Life story" (YouTube Boxing / BLTV Quick Hits)  → `style: life`
-- Cold open: 3 KO/slam sirf asli commentary ke saath ("ANOTHER SLAM. MY GOD.") — **CAPS hype captions**.
+- Cold open: 3 KO/slam sirf asli commentary ke saath (commentator chillata hai: "ANOTHER SLAM. MY GOD.") — apna text nahi.
 - Hook: "This <country> fighter is the most terrifying force..." → **"But where did he come from? Born on <date> in <place>"**.
 - **B&W chapter cards** (film grain, bada text): "THE KING OF JAMAICA", "A SHOWDOWN WITH TYSON", "TARNISHING THE LEGACY".
 - Shehar/mulk ki purani footage, family, roots, shuruati style → debut → rise → **setback** → title run → legacy. 11-21 min.
