@@ -324,8 +324,9 @@ def save_plan(plan, path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        sys.exit(0)
     pp = sys.argv[1]
     pname = sys.argv[sys.argv.index("--plan") + 1] if "--plan" in sys.argv else "plan.json"
     if os.path.isdir(pp):
