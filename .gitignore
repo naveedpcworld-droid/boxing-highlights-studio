@@ -8,6 +8,11 @@ studio/projects/*/out/
 studio/projects/*/*.mp4
 studio/projects/*/*.mkv
 studio/projects/*/*.webm
+studio/projects/*/*.jpg
+studio/projects/*/*.jpeg
+studio/projects/*/*.png
+studio/projects/*/*.webp
+studio/projects/chatgpt-samples/
 
 # python / os
 __pycache__/

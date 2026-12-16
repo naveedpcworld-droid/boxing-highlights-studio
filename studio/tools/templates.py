@@ -22,6 +22,7 @@ GRADES = {
     "teal-orange": "colorbalance=rs=.05:gs=-.02:bs=-.06:rm=.03:bm=-.03:rh=.06:bh=-.09,eq=contrast=1.1:saturation=1.12",
     "bw":          "hue=s=0,eq=contrast=1.18:brightness=0.02",
     "vintage":     "colorbalance=rm=.06:gm=.02:bm=-.06:rh=.04:bh=-.05,eq=contrast=1.06:saturation=0.82:brightness=0.02,curves=all='0/0.05 1/0.95'",
+    "punch":       "eq=contrast=1.12:saturation=1.3:brightness=0.01,unsharp=5:5:0.9:5:5:0.0",
 }
 
 TEMPLATES = {
@@ -53,6 +54,11 @@ TEMPLATES = {
     "reframe": dict(
         desc="Mirror + zoom + halka rotate + crop + grade — sab mila ke, sabse strong.",
         flip=True, zoom=1.22, rotate=2, grade="contrast", grain=True, vignette=True,
+        speed=1.0, cut="hard"),
+
+    "boost": dict(
+        desc="Sharp + punchy rang (saturation/contrast) + halka zoom — motion highlight look, lambi reel ke liye.",
+        flip=False, zoom=1.08, rotate=0, grade="punch", grain=False, vignette=False,
         speed=1.0, cut="hard"),
 }
 

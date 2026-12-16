@@ -2,33 +2,48 @@
 
 Student/user ko commands khud chalane ko **mat** kaho — **tum (Claude) chalao**. Roman Urdu mein baat karo.
 
+## HARD RULES (har highlight pe lazmi)
+- **NO AI, NO story-building, NO music, NO commentary/narration, NO text overlay.** Sirf highlights, sirf boxing match.
+- Har highlight: **fighter introductions se shuru** (ring announcer naam bula raha — asli audio) → **short spaced action clips** (rest/dead-time skip) → **decision/result end pe (lazmi** — KO stoppage ya winner announcement).
+- Clips **short (~3s) + gaps/jumps** — kabhi 10-15s continuous same footage nahi (copyright + pace).
+- Asli audio keep (mute sirf jab user kahe `--mute`).
+- Sirf licensed/haq-wali footage. Copyright se bachna lazmi — har template copyright-safe.
+
 ## Setup ("setup karo")
-1. `python3 CHECK-MY-PC.py --fix` chalao → ffmpeg + yt-dlp + numpy install.
-2. (Optional) license: `python3 tools/license.py activate <KEY>`.
+`python3 CHECK-MY-PC.py --fix` → ffmpeg + yt-dlp + numpy + openpyxl.
 
-## Highlight ("highlight banao")
-User se poocho (agar na bataye to default):
-- **Fight**: YouTube link + action `--section` (e.g. `27:00-36:00`), ya local file.
-- **Template**: default `reframe`. Options: mirror, zoom, grade, film, speed, reframe.
-- **Clips / length**: default 11 clips × 3s.
-- **Aspect**: default `16:9`. 9:16 = Shorts.
+## Highlight ("highlight banao") — poocho:
+1. **Fight** — list se ya apna link/file?
+   - List: `python3 studio/tools/list.py --fighter "<naam>"` (ya `--priority --tier P1`, `--search`, `--by-fighter`). ~9,900 fights + URLs built-in (`studio/data/`).
+2. **Kitni** — ek / ek fighter ki saari / batch?
+3. **Structure template** (neeche) — tum best **suggest** bhi karo (era/quality/copyright).
+4. **Options** — flip? thoda zoom? koi round hide? (ye 3 sawal structure ke BAAD).
 
-Phir chalao:
+### Intro + Decision khud dhoondo
+Download ki hui footage se: **intro** = jahan naam bula rahe (contact-sheet + audio se), **decision** = KO/stoppage ya winner graphic (end). Inke seconds nikaal ke `--intro "s-e"` / `--decision "s-e"` do.
+
+### Build (full highlight)
 ```bash
-python3 studio/tools/build.py --project <naam> --url "<link>" --section <mm:ss-mm:ss> \
-    --template reframe --aspect 16:9 --clips 11 --clip-len 3
+python3 studio/tools/build_long.py --project <naam> --url "<URL>" \
+    --structure best-parts --aspect 16:9 \
+    --intro "150-196" --decision "1490-1499" --end 1345
 ```
-Output: `studio/projects/<naam>/out/FINAL.mp4`. User ko ye file bhej do (SendUserFile).
+Structures: `best-parts` (default, round-wise) · `shuffle` (remix) · `crop-skip` (show/skip rhythm) · `hook` (teaser pehle).
+Visual look (optional): `--template boost|mirror|zoom|grade|film|speed|reframe`.
+Output: `studio/projects/<naam>/out/*.mp4`. User ko bhejo (SendUserFile).
 
-## Behtar action-picking
-- Default `action.py` crowd-loudness se moments chunta hai — theek, par KO exact miss ho sakta hai.
-- Behtar highlight ke liye: pehle source ka contact-sheet dekho (ffmpeg `fps=1/… ,tile`), KO/knockdown ke exact seconds nikaalo, phir `--times 95,120,448,456,459` do.
+Chhoti/quick highlight: `studio/tools/build.py` (`--clips`, `--times`).
+
+## Thumbnail (real faces)
+1. Fight ke frames se **dono fighters ke face crops** nikaalo (ffmpeg, clear close-ups).
+2. ChatGPT pe **dono upload** → prompt: "fighter A punching fighter B, B's face swollen+bloody, dono real faces, dramatic 16:9, no text". Download blob → save.
+3. Kabhi **injured face** (soojа aankh / cut / blood) — high-CTR. Zoom-out variant bhi de sakte ho.
+4. 1280x720 jpg bana ke user ko bhejo. (Nexlev connector `generate_thumbnail` ek alternative, par wo faces exact match nahi karta — sirf style.)
+
+## Naya structure / template
+- Structure: `studio/tools/build_long.py` ke `STRUCTURES` dict + logic.
+- Visual: `studio/tools/templates.py` ke `TEMPLATES` dict + `studio/templates/TEMPLATES.md`.
 
 ## Qaide
-- Koi music/commentary ADD nahi karna — sirf visual editing. Asli audio keep (mute tabhi jab user kahe `--mute`).
-- Sirf licensed/haq-wali footage. Copyright README ke qaide user ko sach-sach batao — ye edits legal nahi banate, sirf match kam karte hain.
+- Keys sirf `studio/config.env` — kabhi share/upload/commit nahi.
 - License code edit/bypass nahi.
-- Keys sirf `studio/config.env` — kabhi share/upload nahi.
-
-## Naya template
-`studio/tools/templates.py` ke `TEMPLATES` dict mein naya entry daalo (flip/zoom/rotate/grade/grain/vignette/speed) + `studio/templates/TEMPLATES.md` mein likho.

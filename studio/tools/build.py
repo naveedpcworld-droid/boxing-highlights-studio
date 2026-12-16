@@ -35,7 +35,7 @@ def _fill_graph(src, W, H):
     return g, "filled"
 
 
-def build(project, template, aspect, clips, clip_len, times, input_file, url, section, mute, h):
+def build(project, template, aspect, clips, clip_len, times, input_file, url, section, mute, h, out_name=None):
     if template not in T.TEMPLATES:
         raise SystemExit(col(f"✗ template '{template}' nahi. Options: {', '.join(T.TEMPLATES)}", "r"))
     pdir = project_dir(project)
@@ -100,7 +100,9 @@ def build(project, template, aspect, clips, clip_len, times, input_file, url, se
         graph += ";" + ain
         maps += ["-map", "[a]"]
 
-    out = os.path.join(out_dir, "FINAL.mp4")
+    out = out_name or os.path.join(out_dir, "FINAL.mp4")
+    if not os.path.isabs(out):
+        out = os.path.join(out_dir, os.path.basename(out))
     cmd += ["-filter_complex", graph, *maps,
             "-c:v", "libx264", "-crf", "20", "-preset", "fast", "-pix_fmt", "yuv420p"]
     cmd += (["-an"] if mute else ["-c:a", "aac", "-b:a", "160k"])
@@ -134,7 +136,8 @@ if __name__ == "__main__":
     ap.add_argument("--section", default=None)
     ap.add_argument("--mute", action="store_true")
     ap.add_argument("--h", type=int, default=480)
+    ap.add_argument("--out", default=None, help="output filename (in project out/) or absolute path")
     a = ap.parse_args()
     times = [t.strip() for t in a.times.split(",")] if a.times else None
     build(a.project, a.template, a.aspect, a.clips, a.clip_len, times,
-          a.input, a.url, a.section, a.mute, a.h)
+          a.input, a.url, a.section, a.mute, a.h, a.out)

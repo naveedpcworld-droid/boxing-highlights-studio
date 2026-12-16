@@ -9,7 +9,7 @@ import os, platform, shutil, subprocess, sys
 OK, BAD = "✅", "❌"
 WIN = platform.system() == "Windows"
 FIX = "--fix" in sys.argv
-PKGS = ["yt-dlp", "numpy"]      # tool ke python packages
+PKGS = ["yt-dlp", "numpy", "openpyxl"]      # tool ke python packages
 bad = 0
 
 
@@ -45,7 +45,7 @@ line(bool(shutil.which("ffprobe")), "ffprobe", shutil.which("ffprobe") or "(ffmp
 
 print("\n=== 2. PYTHON PACKAGES ===")
 import importlib.util as iu
-mods = {"yt-dlp": "yt_dlp", "numpy": "numpy"}
+mods = {"yt-dlp": "yt_dlp", "numpy": "numpy", "openpyxl": "openpyxl"}
 missing = [p for p in PKGS if iu.find_spec(mods[p]) is None]
 if FIX and missing:
     subprocess.run([sys.executable, "-m", "pip", "install", "-U", *missing])

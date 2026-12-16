@@ -1,34 +1,65 @@
-# 🥊 Editing Templates
+# 🥊 Templates
 
-Sab **sirf visual editing** hain — koi music, koi commentary, koi text. Asli fight audio
-keep rehti hai. Maqsad: automated **copyright-match (Content-ID)** kam karna.
+Do tarah ke "templates" hain:
 
-| Template | Transforms | Dodge |
+1. **Structure templates** — fight ko **kaise kaata/arrange** kiya jaye (`build_long.py --structure`).
+2. **Visual options** — upar se halka look/transform (`--template`), copyright-match todne ke liye.
+
+Har highlight mein, har structure ke saath: **fighter introductions se shuru → short spaced
+action clips (rest/dead-time skip) → decision/result end pe (lazmi)**. Koi music / commentary
+/ text / AI nahi.
+
+---
+
+## 1) Structure templates — `--structure`
+
+| Structure | Kya karta hai | Kab |
 |---|---|---|
-| **mirror** | hflip + zoom 1.1 | 🔴 mirror = visual fingerprint sabse zyada todta |
-| **zoom** | zoom 1.28 + edge crop + contrast + vignette | 🟠 frame change + ticker/logo gayab |
-| **grade** | zoom 1.06 + teal-orange + grain + vignette | 🟡 rang/pixels badalte |
-| **film** | zoom 1.08 + vintage + grain + vignette | 🟡 era alag, strong grade |
-| **speed** | zoom 1.12 + global speed 1.12x + contrast | 🟠 retiming se match kamzor |
-| **reframe** | hflip + zoom 1.22 + rotate 2° + crop + contrast + grain + vignette | 🔴 sab mila ke sabse strong |
+| **best-parts** | Har round ke best punch moments, chronological (round-wise) | Default; saaf full highlight |
+| **shuffle** | Wahi best parts, order aage-peeche (remix) | Variety / re-upload |
+| **crop-skip** | ~3s show, ~4-5s skip, repeat (mechanical rhythm) | Zyada copyright-safe |
+| **hook** | End ka 2s teaser pehle, phir intro + poori fight | Retention / hook |
 
-## Istemaal
 ```bash
-python3 studio/tools/build.py --project <naam> --input fight.mkv --template reframe --aspect 16:9
+python3 studio/tools/build_long.py --project <naam> --url "<URL>" \
+    --structure best-parts --intro "150-196" --decision "1490-1499" --aspect 16:9
 ```
 
-## Naya template banana
-`studio/tools/templates.py` ke `TEMPLATES` dict mein entry daalo:
+**Clip controls:** `--clip-len` (har clip kitne second, default 3), `--gap` (do clips ke beech
+kam se kam itna JUMP — continuous na ho), `--target` (approx total action seconds),
+`--end` (is waqt ke baad kuch nahi).
+
+---
+
+## 2) Visual options — `--template` (optional)
+
+Sab **sirf visual editing** — asli fight audio keep.
+
+| Template | Transforms |
+|---|---|
+| **mirror** | hflip + zoom 1.1 |
+| **zoom** | zoom 1.28 + edge crop + contrast + vignette |
+| **grade** | zoom 1.06 + teal-orange + grain + vignette |
+| **film** | zoom 1.08 + vintage + grain + vignette |
+| **speed** | zoom 1.12 + global speed 1.12x + contrast |
+| **reframe** | hflip + zoom 1.22 + rotate 2° + crop + contrast + grain + vignette |
+| **boost** | zoom 1.08 + punch grade (contrast/sat/sharpen) — halka, natural |
+
+Naya visual template `studio/tools/templates.py` ke `TEMPLATES` dict mein daalo:
 ```python
-"my-look": dict(
-    desc="...",
-    flip=True, zoom=1.15, rotate=1, grade="teal-orange",
-    grain=True, vignette=True, speed=1.0, cut="hard"),
+"my-look": dict(desc="...", flip=True, zoom=1.15, rotate=1,
+                grade="teal-orange", grain=True, vignette=True, speed=1.0),
 ```
-Keys: `flip` (mirror), `zoom` (>1 punch-in+crop), `rotate` (°), `grade`
-(contrast|teal-orange|bw|vintage|None), `grain`, `vignette`, `speed` (>1 tez).
+
+---
+
+## Claude kya suggest kare
+- Purani / low-quality fight → `best-parts` + light `boost` (zyada transform artefact laata).
+- Re-upload / copyright heavy → `crop-skip` ya `shuffle` + `reframe`/`mirror`.
+- Hook/retention chahiye → `hook`.
+- Shorts (9:16) → `--aspect 9:16`, chhoti `--clip-len`.
 
 ## Honest note
-Ye transforms match **kam** karte hain — footage phir bhi copyrighted hai. Sabse bada
-trigger **audio** hota hai (ye tool asli audio keep karta hai), isliye visual-only se
-**aadha** bachaav. Chhote clips + reorder + 2-3 transforms stack karna sabse asar-dar.
+Transforms + short spaced clips + rest-skip match **kam** karte hain — footage phir bhi
+copyrighted hai. Sabse bada trigger **audio** (ye tool asli audio keep karta hai), isliye
+visual-only se **aadha** bachaav.
