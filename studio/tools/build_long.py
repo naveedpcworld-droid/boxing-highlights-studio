@@ -1,207 +1,203 @@
 #!/usr/bin/env python3
-"""build_long.py — LAMBI full highlight (8 min+): action-only, rounds-rest skip.
+"""build_long.py — poori fight se FULL highlight (action-only, rounds ka rest skip).
 
-  python3 studio/tools/build_long.py --project wilder-full \
-      --template boost --aspect 16:9 --target 600
+  python3 studio/tools/build_long.py --project wilder --url "<URL>" --format 16:9 \
+      --structure best-parts --intro "150-196" --decision "1490-1499" --end 1345
+
+--format (LAZMI — student se poocho):  16:9 (YouTube) · 9:16 (Shorts/Reels) · 4:3 (Instagram) ·
+          1:1 (Facebook/IG square) · 4:5 (Facebook/IG portrait)   [--aspect purana naam, wahi kaam]
+Length khud format se: 16:9 ~10 min · 9:16 ~55s · 4:3 ~90s · 1:1/4:5 ~2 min  (--target se badlo)
 
 Kaam:
-  1) scene.py se poore fight ke ACTION segments (motion+audio) — rounds ke beech ka
-     rest / corner / announcer apne-aap nikal jaata hai.
-  2) har segment ko kaat ke jodta hai (chronological, hard cuts = highlight pace).
-  3) "slow / low-motion" segments par thoda punch-in zoom (taake wo lamhe bhi chalein).
-  4) chune hue template ka visual look poori reel par ek baar.
-Asli fight audio keep rehti hai (koi music/commentary nahi).
+  1) scene.py se poore fight ke ACTION clips (motion+crowd awaaz) — rest/corner/announcer skip.
+  2) intro (naam announcement) shuru mein, decision/result end pe (lazmi).
+  3) structure ke hisaab se arrange, phir render.py (har format mein fighters frame ke andar).
+Asli fight audio keep. Koi music/commentary/text nahi (commentary/SFX sirf commentary.py se, optional).
 """
 import argparse, json, os, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import FFMPEG, col, run, ensure, project_dir, probe_dur, probe_wh
+from common import col, ensure, project_dir, probe_dur
 import fetch as fetchmod
 import scene as scenemod
 import templates as T
-
-ASPECTS = {"16:9": (1280, 720), "9:16": (720, 1280), "native": None}
+import render as R
 
 # STRUCTURE templates = fight ko kis tarah kaata/arrange kiya jaye (editing look nahi)
 STRUCTURES = {
-    "best-parts": "Har round ke best punch moments, chronological (round-wise).",
-    "shuffle":    "Wahi best parts, order aage-peeche (remix).",
-    "crop-skip":  "~3s dikhao, ~4-5s skip, repeat (mechanical copyright rhythm).",
-    "hook":       "End ka 2s teaser pehle (hook), phir intro + poori fight.",
+    "best-parts":  "Har round ke best punch moments, chronological (round-wise).",
+    "shuffle":     "Wahi best parts, order aage-peeche (remix).",
+    "crop-skip":   "~3s dikhao, ~4-5s skip, repeat (mechanical copyright rhythm).",
+    "hook":        "End ka 2s teaser pehle (hook), phir intro + poori fight.",
+    "best-rounds": "Sirf sab se zabardast 2-4 ROUNDS (har round ke best clips) — --rounds ya --num-rounds do.",
 }
 
 
-def _fill(src, W, H):
-    g = (f"[{src}]split[bg0][fg0];"
-         f"[bg0]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-         f"boxblur=22:2,eq=brightness=-0.18:saturation=0.9[bg];"
-         f"[fg0]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];"
-         f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[filled]")
-    return g
+def _rng(x):
+    if not x:
+        return None
+    s, e = str(x).split("-")
+    return (float(s), float(e))
 
 
-def build_long(project, template, aspect, target_sec, input_file, url, section,
-               mute, h, zoom_slow=1.2, clip_len=3.0, gap=2.5, out_name="LONG.mp4",
-               head_sec=0.0, end_sec=None, intro=None, decision=None, preset="veryfast",
-               structure="best-parts"):
-    if template not in T.TEMPLATES:
-        raise SystemExit(col(f"✗ template '{template}' nahi. {', '.join(T.TEMPLATES)}", "r"))
-    if structure not in STRUCTURES:
-        raise SystemExit(col(f"✗ structure '{structure}' nahi. {', '.join(STRUCTURES)}", "r"))
-    p = T.TEMPLATES[template]
-    pdir = project_dir(project)
-    raw = os.path.join(pdir, "raw.mp4")
-    out_dir = ensure(os.path.join(pdir, "out"))
+def parse_rounds(txt, num, start, end):
+    """--rounds "1:200-380,2:440-620" ya --num-rounds 12 (intro ke baad se end tak barabar hisse)."""
+    if txt:
+        out = []
+        for part in txt.split(","):
+            k, r = part.split(":")
+            s, e = _rng(r)
+            out.append((int(k), s, e))
+        return out
+    if num:
+        L = (end - start) / num
+        return [(i + 1, start + i * L, start + (i + 1) * L) for i in range(num)]
+    return None
 
-    if url:
-        fetchmod.download(url, raw, section, h)
-    elif input_file and os.path.abspath(input_file) != os.path.abspath(raw):
-        shutil.copy(input_file, raw)
-    elif not os.path.exists(raw):
-        raise SystemExit(col("✗ na --url na --input, aur raw.mp4 bhi nahi.", "r"))
 
+def make_plan(project, fmt, template, structure, target_sec, raw, intro, decision, head_sec, end_sec,
+              clip_len, gap, mute, zoom_slow, rounds=None, best=3, badges=False, out_name="LONG.mp4"):
+    F = R.FORMATS[fmt]
+    short = target_sec <= 150
     dur = probe_dur(raw)
-    W0, H0 = probe_wh(raw)
-    W0 -= W0 % 2
-    H0 -= H0 % 2
-    print(col(f"  source {raw}  {W0}x{H0}  {dur:.0f}s", "b"))
-
-    # intro opener (fighter introductions) — action detection iske BAAD se shuru ho
+    if intro and short:                       # reel/short: intro sirf aakhri ~8s (naam ka elaan)
+        intro = (max(intro[0], intro[1] - 8), intro[1])
+    if decision and short:
+        decision = (decision[0], min(decision[1], decision[0] + 10))
     if intro and not head_sec:
         head_sec = intro[1]
+    if short:                                 # shorts/reels: intro + decision mila ke bhi target ke andar
+        extra = (intro[1] - intro[0] if intro else 0) + (decision[1] - decision[0] if decision else 0)
+        target_sec = max(15.0, target_sec - extra)
+    eff_gap = max(gap, 4.5) if structure == "crop-skip" else gap
+    if short:
+        clip_len = min(clip_len, 2.5)
 
-    # STRUCTURE template: clip selection ka tareeqa
-    eff_gap = gap
-    if structure == "crop-skip":
-        eff_gap = max(gap, 4.5)   # ~3s show, ~4-5s skip (mechanical copyright rhythm)
-
-    action = scenemod.find_action_clips(raw, clip_len=clip_len, gap=eff_gap,
-                                        target_sec=target_sec,
-                                        head_sec=head_sec, end_sec=end_sec)
-    if not action:
-        raise SystemExit(col("✗ koi action clip nahi mila.", "r"))
-
-    if structure == "shuffle":
-        import random
-        random.seed(7)
-        random.shuffle(action)    # best parts aage-peeche (remix)
-
-    # timeline jodo: [hook?] + intro + action + decision
     segs = []
     if structure == "hook" and decision:
-        hk = (round(decision[0], 2), round(min(decision[0] + 2.0, decision[1]), 2), False)
-        segs.append(hk)
-        print(col(f"  hook opener: {hk[0]:.0f}-{hk[1]:.0f}s (end ka teaser)", "c"))
-    # introductions clip (asli audio = naam announcement)
+        segs.append(dict(in_=0, s=decision[0], e=min(decision[0] + 2.0, decision[1]), kind="hook"))
     if intro:
-        segs.append((round(intro[0], 2), round(intro[1], 2), False))
+        segs.append(dict(in_=0, s=intro[0], e=intro[1], kind="intro"))
         print(col(f"  intro: {intro[0]:.0f}-{intro[1]:.0f}s (fighter introductions)", "c"))
-    segs += action
-    # DECISION / result clip sabse end pe (lazmi — KO stoppage ya winner announcement)
-    if decision:
-        segs.append((round(decision[0], 2), round(decision[1], 2), False))
-        print(col(f"  decision/result: {decision[0]:.0f}-{decision[1]:.0f}s (end)", "c"))
-    print(col(f"  structure: {structure} — {STRUCTURES[structure]}", "c"))
 
-    tot = sum(e - s for s, e, _ in segs)
-    nlow = sum(1 for *_, lo in segs if lo)
-    print(col(f"  {len(segs)} action segments · ~{tot:.0f}s ({tot/60:.1f} min) · {nlow} slow→zoom", "c"))
-
-    # per-segment trims (+ punch-in zoom on low-motion)
-    z = float(zoom_slow)
-    parts, labels = [], []
-    for i, (s, e, lo) in enumerate(segs):
-        vf = f"trim={s}:{e},setpts=PTS-STARTPTS"
-        if lo and z > 1.001:
-            vf += f",scale=ceil(iw*{z}/2)*2:ceil(ih*{z}/2)*2,crop=iw/{z}:ih/{z}"
-        vf += f",scale={W0}:{H0},setsar=1"
-        parts.append(f"[0:v]{vf}[v{i}]")
-        parts.append(f"[0:a]atrim={s}:{e},asetpts=PTS-STARTPTS[a{i}]")
-        labels.append(f"[v{i}][a{i}]")
-    graph = ";".join(parts) + ";" + "".join(labels) + \
-        f"concat=n={len(segs)}:v=1:a=1[cv][ca]"
-
-    # template ka look ek baar poori reel par
-    core = T.core_vf(p)
-    cur = "cv"
-    if core:
-        graph += f";[cv]{core}[core]"
-        cur = "core"
-
-    tgt = ASPECTS[aspect]
-    if tgt:
-        W, H = tgt
-        graph += ";" + _fill(cur, W, H)
-        cur = "filled"
+    if structure == "best-rounds":
+        rl = rounds or parse_rounds(None, 12, head_sec or 0, end_sec or dur)
+        scored = sorted(((scenemod.score_window(raw, s, e), k, s, e) for k, s, e in rl), reverse=True)
+        pick = sorted(scored[:best], key=lambda x: x[2])
+        print(col("  best rounds: " + ", ".join(f"R{k} ({sc:.2f})" for sc, k, s, e in pick), "c"))
+        per = max(clip_len * 3, (target_sec - (intro[1] - intro[0] if intro else 0)) / max(1, len(pick)))
+        for sc, k, s, e in pick:
+            cl = scenemod.find_action_clips(raw, clip_len=clip_len, gap=eff_gap, target_sec=per,
+                                            head_sec=s, end_sec=e) or []
+            for j, (a, b, lo) in enumerate(cl):
+                d = dict(in_=0, s=a, e=b, low=lo)
+                if j == 0 and badges:
+                    d["badge"] = f"ROUND {k}"
+                segs.append(d)
     else:
-        graph += f";[{cur}]setsar=1[sc]"
-        cur = "sc"
-    graph += f";[{cur}]fade=t=in:st=0:d=0.4,fade=t=out:st={max(0,tot-0.6):.2f}:d=0.6[v]"
+        action = scenemod.find_action_clips(raw, clip_len=clip_len, gap=eff_gap, target_sec=target_sec,
+                                            head_sec=head_sec, end_sec=end_sec)
+        if not action:
+            raise SystemExit(col("✗ koi action clip nahi mila.", "r"))
+        if structure == "shuffle":
+            import random
+            random.seed(7)
+            random.shuffle(action)
+        segs += [dict(in_=0, s=a, e=b, low=lo) for a, b, lo in action]
 
-    maps = ["-map", "[v]"]
-    if not mute:
-        graph += f";[ca]afade=t=in:st=0:d=0.4,afade=t=out:st={max(0,tot-0.6):.2f}:d=0.6[a]"
-        maps += ["-map", "[a]"]
-
-    out = out_name if os.path.isabs(out_name) else os.path.join(out_dir, os.path.basename(out_name))
-    gfile = os.path.join(out_dir, "_graph_long.txt")
-    with open(gfile, "w") as f:
-        f.write(graph)
-
-    cmd = [FFMPEG, "-y", "-i", raw, "-/filter_complex", gfile, *maps,
-           "-c:v", "libx264", "-crf", "22", "-preset", preset, "-pix_fmt", "yuv420p"]
-    cmd += (["-an"] if mute else ["-c:a", "aac", "-b:a", "160k"])
-    cmd += [out]
-
-    print(col(f"  → render LONG ({template}, {aspect}) … ye der le sakta hai", "y"))
-    run(cmd, quiet=False)
-
-    cfg = dict(project=project, template=template, structure=structure, aspect=aspect, mode="long",
-               segments=len(segs), total_sec=round(tot, 1), low_motion_zoomed=nlow,
-               source=os.path.basename(raw))
-    with open(os.path.join(out_dir, "config_long.json"), "w") as f:
-        json.dump(cfg, f, indent=2)
-
-    w, hh = probe_wh(out)
-    print(col(f"\n  ✓ DONE  {out}", "g"))
-    print(col(f"    {w}x{hh} · {probe_dur(out):.0f}s · {template} · {len(segs)} segments", "g"))
-    return out
+    if decision:
+        segs.append(dict(in_=0, s=decision[0], e=decision[1], kind="decision"))
+        print(col(f"  decision/result: {decision[0]:.0f}-{decision[1]:.0f}s (end)", "c"))
+    else:
+        print(col("  ⚠️  --decision nahi diya — end pe result clip lazmi hai (sheet.py se dhoondo).", "y"))
+    for d in segs:
+        d["in"] = d.pop("in_")
+        d["s"], d["e"] = round(d["s"], 2), round(d["e"], 2)
+    tot = sum(d["e"] - d["s"] for d in segs)
+    print(col(f"  structure: {structure} — {STRUCTURES[structure]}", "c"))
+    print(col(f"  {len(segs)} segments · ~{tot:.0f}s ({tot/60:.1f} min) · format {F['name']}", "c"))
+    return dict(project=project, format=fmt, template=template, structure=structure, mute=mute,
+                zoom_slow=zoom_slow, inputs=[os.path.basename(raw)], segments=segs,
+                out=f"out/{out_name}")
 
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", required=True)
-    ap.add_argument("--template", default="boost", help="visual look (optional): " + ", ".join(T.TEMPLATES))
-    ap.add_argument("--structure", default="best-parts", choices=list(STRUCTURES),
-                    help="highlight ka structure: " + " | ".join(STRUCTURES))
-    ap.add_argument("--aspect", default="16:9", choices=list(ASPECTS))
-    ap.add_argument("--target", type=float, default=600, help="target action seconds (upper-ish)")
+    ap.add_argument("--format", "--aspect", dest="format", default=None,
+                    help="16:9 | 9:16 | 4:3 | 1:1 | 4:5 (ya long/shorts/reel/instagram/facebook/fb-feed). "
+                         "Kai ek saath: 16:9,9:16")
+    ap.add_argument("--template", default="boost", help="visual look: " + ", ".join(T.TEMPLATES))
+    ap.add_argument("--structure", default="best-parts", choices=list(STRUCTURES))
+    ap.add_argument("--target", type=float, default=None, help="kitne second ka action (default format se)")
     ap.add_argument("--zoom-slow", type=float, default=1.2, dest="zoom_slow")
-    ap.add_argument("--clip-len", type=float, default=3.0, dest="clip_len",
-                    help="har clip kitne second (chhota = fast cuts)")
-    ap.add_argument("--gap", type=float, default=2.5, dest="gap",
-                    help="do clips ke beech source mein kam se kam itna JUMP (continuous na ho)")
+    ap.add_argument("--clip-len", type=float, default=3.0, dest="clip_len")
+    ap.add_argument("--gap", type=float, default=2.5)
     ap.add_argument("--input", default=None)
     ap.add_argument("--url", default=None)
     ap.add_argument("--section", default=None)
     ap.add_argument("--mute", action="store_true")
     ap.add_argument("--h", type=int, default=720)
-    ap.add_argument("--out", default="LONG.mp4")
-    ap.add_argument("--head", type=float, default=0.0, dest="head_sec",
-                    help="shuru ke itne second skip (walkouts)")
-    ap.add_argument("--end", type=float, default=None, dest="end_sec",
-                    help="is waqt ke baad kuch nahi (KO/fight-end ke baad ceremony skip)")
-    ap.add_argument("--intro", default=None,
-                    help="opener clip 'start-end' sec (fighter introductions se shuru)")
-    ap.add_argument("--decision", default=None,
-                    help="end clip 'start-end' sec (DECISION/result — KO stoppage ya winner)")
-    ap.add_argument("--preset", default="veryfast",
-                    help="x264 preset (ultrafast=sabse tez render, slow=chhoti file)")
+    ap.add_argument("--out", default=None, help="output naam (default LONG.mp4 / LONG_9x16.mp4 …)")
+    ap.add_argument("--head", type=float, default=0.0, dest="head_sec")
+    ap.add_argument("--end", type=float, default=None, dest="end_sec")
+    ap.add_argument("--intro", default=None, help="'start-end' sec — fighter introductions (shuru)")
+    ap.add_argument("--decision", default=None, help="'start-end' sec — KO stoppage / winner (end, LAZMI)")
+    ap.add_argument("--rounds", default=None, help='best-rounds: "1:200-380,2:440-620,..." (sheet.py se)')
+    ap.add_argument("--num-rounds", type=int, default=None, dest="num_rounds",
+                    help="best-rounds: rounds ki ginti (barabar hisse — andaza; --rounds behtar)")
+    ap.add_argument("--best", type=int, default=3, help="best-rounds: kitne rounds rakhne")
+    ap.add_argument("--badges", action="store_true", help="PRO: 'ROUND 7' badge (warna koi text nahi)")
+    ap.add_argument("--plan-only", action="store_true", dest="plan_only",
+                    help="sirf plan.json likho (commentary/B-roll ke liye), render nahi")
+    ap.add_argument("--preset", default="veryfast")
     a = ap.parse_args()
-    def _rng(x):
-        if not x:
-            return None
-        s, e = x.split("-")
-        return (float(s), float(e))
-    build_long(a.project, a.template, a.aspect, a.target, a.input, a.url, a.section,
-               a.mute, a.h, a.zoom_slow, a.clip_len, a.gap, a.out,
-               a.head_sec, a.end_sec, _rng(a.intro), _rng(a.decision), a.preset, a.structure)
+
+    if not a.format:
+        print(col("\n❓ Format chuno (student se poocho) — --format do:", "y"))
+        print(R.formats_help())
+        print(col("   misaal: --format 16:9   ya   --format 9:16,4:5 (ek saath kai)\n", "b"))
+        sys.exit(2)
+    fmts = [R.fmt_key(f) for f in a.format.split(",")]
+    if a.template not in T.TEMPLATES:
+        raise SystemExit(col(f"✗ template '{a.template}' nahi. {', '.join(T.TEMPLATES)}", "r"))
+
+    pdir = project_dir(a.project)
+    raw = os.path.join(pdir, "raw.mp4")
+    ensure(os.path.join(pdir, "out"))
+    if a.url:
+        fetchmod.download(a.url, raw, a.section, a.h)
+    elif a.input and os.path.abspath(a.input) != os.path.abspath(raw):
+        if not os.path.exists(a.input):
+            raise SystemExit(col(f"✗ file nahi mili: {a.input}", "r"))
+        shutil.copy(a.input, raw)
+    elif not os.path.exists(raw):
+        raise SystemExit(col("✗ na --url na --input, aur raw.mp4 bhi nahi.", "r"))
+    print(col(f"  source {raw}  {probe_dur(raw):.0f}s", "b"))
+
+    intro, decision = _rng(a.intro), _rng(a.decision)
+    rounds = parse_rounds(a.rounds, a.num_rounds, intro[1] if intro else a.head_sec,
+                          a.end_sec or probe_dur(raw)) if a.structure == "best-rounds" else None
+    outs = []
+    for fmt in fmts:
+        # --target sirf 16:9 par (ya akele format par); shorts/reels/feed apni default length rakhte hain
+        target = a.target if (a.target and (fmt == "16:9" or len(fmts) == 1)) else R.FORMATS[fmt]["target"]
+        tag = "" if fmt == "16:9" else "_" + fmt.replace(":", "x")
+        name = a.out or f"LONG{tag}.mp4"
+        if a.out and len(fmts) > 1:
+            b, ext = os.path.splitext(a.out)
+            name = f"{b}{tag}{ext or '.mp4'}"
+        plan = make_plan(a.project, fmt, a.template, a.structure, target, raw, intro, decision,
+                         a.head_sec, a.end_sec, a.clip_len, a.gap, a.mute, a.zoom_slow,
+                         rounds, a.best, a.badges, name)
+        pfile = os.path.join(pdir, "plan.json" if len(fmts) == 1 else f"plan{tag or '_16x9'}.json")
+        R.save_plan(plan, pfile)
+        print(col(f"  plan: {pfile}", "b"))
+        if not a.plan_only:
+            outs.append(R.render(plan, pdir, a.preset))
+    with open(os.path.join(pdir, "out", "config_long.json"), "w") as f:
+        json.dump(dict(vars(a), outputs=outs), f, indent=2)
+    return outs
+
+
+if __name__ == "__main__":
+    main()

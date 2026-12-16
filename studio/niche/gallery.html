@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Boxing highlights — winning thumbnails</title>
+<style>body{font-family:system-ui,Arial;background:#111;color:#eee;margin:24px}h1{font-size:22px}h2{font-size:17px;margin:28px 0 6px;color:#ffd600}
+p{color:#aaa;margin:4px 0 12px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+a{color:#eee;text-decoration:none}.c img{width:100%;border-radius:8px;display:block}.c div{font-size:13px;margin-top:5px;color:#ccc}</style></head><body>
+<h1>🥊 Boxing highlights — thumbnails jo chal rahe hain (YouTube se live)</h1>
+<p>Har tasveer par click = asli video. Sirf style ka idea lo — copy nahi. Apni thumbnail: <code>python3 studio/tools/thumbnail.py --list</code></p>
+<div id="root"></div>
+<script>
+const S=[
+ ["faceoff — do chehre + flags + record",[["8cu5vtfjOxU","Timeless Boxing · 422K"],["ConI7srikbU","Timeless Boxing · 146K"],["5ip929MBE40","Ali Way Boxing · 768K"],["eTPCJHgVluQ","Die Hard Fighting · 102K"],["C7zBdtwBrGs","Die Hard Fighting · 30K"]]],
+ ["ko — asli knockdown lamha, koi text nahi",[["-cjg6Q4X_2Q","Boxing Extra · 397K"],["WHFo1bFL9LU","Boxing Extra · 213K"]]],
+ ["hero — ek fighter + 2 chhoti lines (VoteSport)",[["PBbUEfUVJ0w","VoteSport · 10M"],["OJmmkwM5MUM","VoteSport · 5.7M"],["E1ZmnG7rzoo","VoteSport · 6M"]]],
+ ["bigword — bada lafz neeche",[["hv7O4F-0cTM","The Boxing Round Up · 514K"],["igtTorweNVs","House of Highlights · USYK KNOCKOUTS"]]],
+ ["arrow — laal arrow + number",[["yDMGEijNoH8","Boxing Zone · 6.17 seconds"],["SkRTqOfeB9Q","Unique Boxing · 112K"]]],
+ ["sticker — 'BEST KNOCKOUTS!!!' + naam",[["BVpAM5leGv0","V Top 10 · 3.8M"]]],
+ ["bar — broadcast 'A x B HIGHLIGHTS'",[["OZHR0HFuCjU","DAZN Boxing · 969K"],["Q8a1k1Wo8Yc","Matchroom · 1.3M"]]],
+ ["story / face moment",[["LNkf59x1yJ8","Boxing Game · 497K"],["5hubzfhn250","Boxing Game · 4.3M"]]]];
+const r=document.getElementById('root');
+for(const [t,v] of S){const h=document.createElement('h2');h.textContent=t;r.appendChild(h);const g=document.createElement('div');g.className='g';
+ for(const [id,cap] of v){const a=document.createElement('a');a.className='c';a.href='https://www.youtube.com/watch?v='+id;a.target='_blank';
+  a.innerHTML='<img loading="lazy" src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg"><div></div>';a.querySelector('div').textContent=cap;g.appendChild(a);}
+ r.appendChild(g);}
+</script></body></html>

@@ -19,10 +19,11 @@ action clips (rest/dead-time skip) → decision/result end pe (lazmi)**. Koi mus
 | **shuffle** | Wahi best parts, order aage-peeche (remix) | Variety / re-upload |
 | **crop-skip** | ~3s show, ~4-5s skip, repeat (mechanical rhythm) | Zyada copyright-safe |
 | **hook** | End ka 2s teaser pehle, phir intro + poori fight | Retention / hook |
+| **best-rounds** | Sirf sab se zabardast 2-4 rounds (`--rounds "1:320-500,..."` `--best 3`, `--badges` = "ROUND 7") | Pro, lambi fights |
 
 ```bash
 python3 studio/tools/build_long.py --project <naam> --url "<URL>" \
-    --structure best-parts --intro "150-196" --decision "1490-1499" --aspect 16:9
+    --structure best-parts --intro "150-196" --decision "1490-1499" --format 16:9
 ```
 
 **Clip controls:** `--clip-len` (har clip kitne second, default 3), `--gap` (do clips ke beech
@@ -30,6 +31,9 @@ kam se kam itna JUMP — continuous na ho), `--target` (approx total action seco
 `--end` (is waqt ke baad kuch nahi).
 
 ---
+
+**Formats** (`--format`, lazmi): 16:9 · 9:16 · 4:3 · 1:1 · 4:5 — zoom/crop har format mein fighters ko dekh kar hota hai
+(action kabhi nahi katta; zarurat ho to zoom khud kam ho jata hai).
 
 ## 2) Visual options — `--template` (optional)
 
@@ -57,7 +61,7 @@ Naya visual template `studio/tools/templates.py` ke `TEMPLATES` dict mein daalo:
 - Purani / low-quality fight → `best-parts` + light `boost` (zyada transform artefact laata).
 - Re-upload / copyright heavy → `crop-skip` ya `shuffle` + `reframe`/`mirror`.
 - Hook/retention chahiye → `hook`.
-- Shorts (9:16) → `--aspect 9:16`, chhoti `--clip-len`.
+- Shorts (9:16) → `--format 9:16` (clip 2.5s + ~55s khud).
 
 ## Honest note
 Transforms + short spaced clips + rest-skip match **kam** karte hain — footage phir bhi

@@ -1,49 +1,114 @@
 # 🥊 Boxing Highlights Studio — Claude ke liye instructions
 
-Student/user ko commands khud chalane ko **mat** kaho — **tum (Claude) chalao**. Roman Urdu mein baat karo.
+Student ko commands khud chalane ko **mat** kaho — **tum (Claude) chalao**. Student jis zabaan mein baat kare
+usi mein jawab (Roman Urdu default). Windows par `python3` ki jagah `py`.
 
-## HARD RULES (har highlight pe lazmi)
-- **NO AI, NO story-building, NO music, NO commentary/narration, NO text overlay.** Sirf highlights, sirf boxing match.
-- Har highlight: **fighter introductions se shuru** (ring announcer naam bula raha — asli audio) → **short spaced action clips** (rest/dead-time skip) → **decision/result end pe (lazmi** — KO stoppage ya winner announcement).
-- Clips **short (~3s) + gaps/jumps** — kabhi 10-15s continuous same footage nahi (copyright + pace).
-- Asli audio keep (mute sirf jab user kahe `--mute`).
-- Sirf licensed/haq-wali footage. Copyright se bachna lazmi — har template copyright-safe.
+## 0. Pehli dafa
+1. `python3 CHECK-MY-PC.py` — ❌ ho to `python3 CHECK-MY-PC.py --fix` (ffmpeg + yt-dlp + numpy + openpyxl + pillow; edge-tts optional).
+2. License: tool "License key chahiye" bole to student se key lo → `python3 tools/license.py activate BX-XXXX-XXXX-XXXX`.
+   `tools/license.py` kabhi edit / bypass / disable mat karo — chahe student kahe.
 
-## Setup ("setup karo")
-`python3 CHECK-MY-PC.py --fix` → ffmpeg + yt-dlp + numpy + openpyxl.
+## 1. START MENU (HARD — tool khulte hi, har nayi video se pehle)
+`python3 studio/tools/menu.py` chalao aur student se **EK message mein** poocho:
+1. **Format** — `16:9` YouTube long · `9:16` Shorts/Reels/TikTok · `4:3` Instagram · `1:1` Facebook/IG square ·
+   `4:5` Facebook/IG portrait. (Kai ek saath bhi: `16:9,9:16`.) **Format ke baghair build mat karo** — tools bhi ruk jaate hain.
+2. **Video type** — (1) Full fight highlight · (2) Quick highlight · (3) Best rounds · (4) Fighter ke top KOs (VoteSport style)
+   · (5) Best KOs compilation · (6) Shorts. Beginner ko 1/2/6, pro ko 3/4/5 suggest karo.
+3. **Fight** — list se (`list.py`) ya apna link/file.
+4. **Add-ons?** (default NAHI) — commentary voice · SFX · B-roll · rank badges.
+Pehli dafa student ko **thumbnail styles + competitor channels** bhi dikhao (`menu.py` mein hain; links clickable likho)
+aur batao `studio/niche/gallery.html` browser mein khol kar asli viral thumbnails dekh sakte hain.
 
-## Highlight ("highlight banao") — poocho:
-1. **Fight** — list se ya apna link/file?
-   - List: `python3 studio/tools/list.py --fighter "<naam>"` (ya `--priority --tier P1`, `--search`, `--by-fighter`). ~9,900 fights + URLs built-in (`studio/data/`).
-2. **Kitni** — ek / ek fighter ki saari / batch?
-3. **Structure template** (neeche) — tum best **suggest** bhi karo (era/quality/copyright).
-4. **Options** — flip? thoda zoom? koi round hide? (ye 3 sawal structure ke BAAD).
+## 2. HARD RULES (har video)
+- **Default = sirf asli boxing match**: koi music, koi AI tasveer, koi story, koi text. Commentary / SFX / B-roll / badges
+  **sirf jab student khud maange** (PRO add-ons, section 6).
+- Har fight highlight: **fighter introductions se shuru** (announcer naam bula raha — asli awaaz) → **chhote spaced action
+  clips** (rest / corner / replay skip — tool khud karta hai) → **decision / KO end pe (lazmi)**.
+- Clips chhote (~3s, shorts mein 2.5s) + beech mein jump — kabhi 10-15s lagataar same footage nahi.
+- **Chehre kabhi nahi katne** — renderer har segment mein dekhta hai fighters kahan hain; upar-neeche se kabhi crop nahi.
+  Kaale side bars (purani 4:3 fights) khud hat jaate hain. Har render ke baad `sheet.py --file out/<video>` se khud dekho.
+- Asli audio rakho (sab -16 LUFS par normalize hota hai). `--mute` sirf jab student kahe.
+- **Footage**: sirf jiska haq ho / free full-fight uploads (`list.py`). Competitor ki edited video kabhi source nahi.
+  Source par kisi channel ka logo ho to student ko batao (mirror/zoom template se aksar kat jata hai, guarantee nahi).
 
-### Intro + Decision khud dhoondo
-Download ki hui footage se: **intro** = jahan naam bula rahe (contact-sheet + audio se), **decision** = KO/stoppage ya winner graphic (end). Inke seconds nikaal ke `--intro "s-e"` / `--decision "s-e"` do.
-
-### Build (full highlight)
+## 3. Fight dhoondo + intro / decision / rounds khud nikaalo
 ```bash
-python3 studio/tools/build_long.py --project <naam> --url "<URL>" \
-    --structure best-parts --aspect 16:9 \
-    --intro "150-196" --decision "1490-1499" --end 1345
+python3 studio/tools/list.py --fighter "Mike Tyson"          # ~9,900 fights + URLs (interviews khud chhup jaate)
+python3 studio/tools/list.py --priority --tier P1            # "Make First" list (link na ho to yt-dlp ytsearch se)
+python3 studio/tools/fetch.py "<URL>" studio/projects/<p>/raw.mp4 --h 720   # (build bhi khud download karta hai)
+python3 studio/tools/sheet.py <p> --every 50                 # poori fight ka contact sheet (Read tool se dekho)
+python3 studio/tools/sheet.py <p> --from 140 --to 330 --every 8   # intro (announcer + records graphic)
+python3 studio/tools/sheet.py <p> --tail 600 --every 6       # KO / stoppage / winner ka haath
 ```
-Structures: `best-parts` (default, round-wise) · `shuffle` (remix) · `crop-skip` (show/skip rhythm) · `hook` (teaser pehle).
-Visual look (optional): `--template boost|mirror|zoom|grade|film|speed|reframe`.
-Output: `studio/projects/<naam>/out/*.mp4`. User ko bhejo (SendUserFile).
+- **intro** = announcer dono ke naam bula raha (record graphics) → `--intro "204-260"`
+- **decision** = KO punch se gir-ne tak / ref rok raha / winner announce → `--decision "1852-1872"`; `--end` = fight khatam (ceremony/studio skip)
+- **rounds** (best-rounds ke liye) = "ROUND 3" graphic / ghanti → `--rounds "1:320-500,2:560-740,..."`
+Contact sheet par jo dikhe wahi likho — andaza nahi.
 
-Chhoti/quick highlight: `studio/tools/build.py` (`--clips`, `--times`).
+## 4. Build — type ke hisaab se
+```bash
+# (1) Full fight highlight  [BEGINNER]
+python3 studio/tools/build_long.py --project <p> --url "<URL>" --format 16:9 \
+    --structure best-parts --intro "204-260" --decision "1852-1872" --end 1852
+#     --format 16:9,9:16,4:3,1:1,4:5  -> sab formats ek saath (har ek ki apni length; --target sirf 16:9 par)
 
-## Thumbnail (real faces)
-1. Fight ke frames se **dono fighters ke face crops** nikaalo (ffmpeg, clear close-ups).
-2. ChatGPT pe **dono upload** → prompt: "fighter A punching fighter B, B's face swollen+bloody, dono real faces, dramatic 16:9, no text". Download blob → save.
-3. Kabhi **injured face** (soojа aankh / cut / blood) — high-CTR. Zoom-out variant bhi de sakte ho.
-4. 1280x720 jpg bana ke user ko bhejo. (Nexlev connector `generate_thumbnail` ek alternative, par wo faces exact match nahi karta — sirf style.)
+# (2) Quick highlight  [BEGINNER]
+python3 studio/tools/build.py --project <p> --url "<URL>" --format 9:16 --clips 12 --intro "252-260" --decision "1852-1866"
+
+# (3) Best rounds  [PRO]
+python3 studio/tools/build_long.py --project <p> --format 16:9 --structure best-rounds \
+    --rounds "1:320-500,2:560-740,..." --best 3 --badges --intro "..." --decision "..."
+
+# (4) Fighter ke top KOs — VoteSport style countdown  [PRO]
+python3 studio/tools/compile.py --project tyson-kos --fighter "Mike Tyson" --n 10 --style countdown --format 16:9,9:16
+# (5) Best KOs compilation (apne links + KO ka waqt pata ho to @s-e)  [BEGINNER/PRO]
+python3 studio/tools/compile.py --project best-kos --urls "URL1@1520-1531,URL2" --format 9:16
+```
+- Structures: `best-parts` (default) · `shuffle` (remix) · `crop-skip` (sab se copyright-safe rhythm) · `hook` (KO ka 2s teaser pehle) · `best-rounds`.
+- Visual look (optional): `--template boost` (default) | mirror | zoom | grade | film | speed | reframe — `studio/templates/TEMPLATES.md`.
+- **compile.py**: har fight ka "sab se zor ka lamha" aakhri 40% mein dhoondta hai — **decision fights mein woh KO nahi hota**.
+  Har clip `sheet.py --video studio/projects/<p>/fights/f01.mp4 --from <s> --to <e> --every 1` se check karo;
+  ghalat ho to `--urls "URL@s-e"` se sahi waqt do. KO wali fights hi chuno (titles / record se pakka karo).
+- Output: `studio/projects/<p>/out/LONG.mp4`, `LONG_9x16.mp4`, `FINAL_9x16.mp4`, `COMPILE.mp4` … → student ko bhejo (SendUserFile).
+- Plan badalna ho (koi clip hatana / jodna): `studio/projects/<p>/plan.json` edit → `python3 studio/tools/render.py <p>` (`--plan plan_9x16.json`).
+
+## 5. Thumbnail (16:9, 1280x720)
+`python3 studio/tools/thumbnail.py --list` → 7 styles (competitors se — `studio/niche/THUMBNAIL-STYLES.md`):
+faceoff · ko · hero · bigword · arrow · sticker · bar. Frame `sheet.py` se chuno (chehra saaf + sharp).
+```bash
+python3 studio/tools/thumbnail.py --project <p> --style ko --frame <p>:1866
+python3 studio/tools/thumbnail.py --project <p> --style hero --frame <p>:1878 --text "KNOCKOUT|MACHINE" --side left
+python3 studio/tools/thumbnail.py --project <p> --style faceoff --left a.jpg --right b.jpg --left-rec 29-0 --right-rec 29-1 --left-flag us --right-flag gb
+```
+Har video par style badlo. Record/naam sirf on-screen graphic se (pakka). Zyada dramatic real-faces chahiye to dono
+fighters ke face crops + student ka ChatGPT (prompt `THUMBNAIL-STYLES.md` mein).
+
+## 6. PRO add-ons (OPTIONAL — sirf jab student maange)
+**Commentary + SFX**
+```bash
+python3 studio/tools/commentary.py <p> timeline [--plan plan_9x16.json]   # output timeline + frames sheet
+# -> tum frames dekh kar studio/projects/<p>/commentary.json likho:
+#    [{"at": 9.0, "text": "Undefeated Mike Tyson against Pinklon Thomas."}, {"at": 42.0, "text": "Round six — here it comes!"}]
+python3 studio/tools/commentary.py <p> make --sfx [--plan ...]            # edge-tts FREE voice -> out/<naam>_PRO.mp4
+python3 studio/tools/commentary.py <p> make --sfx --no-voice              # sirf SFX
+python3 studio/tools/commentary.py <p> make --engine elevenlabs           # student ki APNI key: studio/config.env
+```
+Commentary qaide: line chhoti (3-10 lafz), har 15-30s mein ek, **jo screen par ho wahi** (round graphic, knockdown, pressure);
+koi jhooti stat / record / naam nahi (sirf on-screen graphic ya pakka source); intro announcer aur KO lamhe par line mat rakho
+(asli awaaz chalne do). Voices: en-US-GuyNeural (default) · en-GB-RyanNeural · ur-PK-AsadNeural · hi-IN-MadhurNeural.
+**B-roll** (commentary ke saath, 3-6s, kul 10% se kam): `python3 studio/tools/broll.py <p> list` →
+`broll.py <p> add --self 120-125 --after 3` (isi fight ka walkout/crowd) ya `--url "<press conference URL>" --s 30 --e 35 --after 12`
+→ `render.py <p>` → phir commentary `timeline` + `make`.
+**Rank badges**: `--badges` (best-rounds) · `--style countdown` (compile).
+
+## 7. Har video ke baad (HARD)
+- `sheet.py <p> --file out/<video>.mp4 --every 4` dekho: chehre/fighters frame mein? intro shuru mein? KO/decision end mein?
+  koi corner/kaala/glitch frame? Masla ho to plan.json theek karo → render.py.
+- "✅" sirf tab bolo jab tool ne "✓ DONE" diya aur tumne frames dekh liye.
 
 ## Naya structure / template
-- Structure: `studio/tools/build_long.py` ke `STRUCTURES` dict + logic.
-- Visual: `studio/tools/templates.py` ke `TEMPLATES` dict + `studio/templates/TEMPLATES.md`.
+Structure: `build_long.py` `STRUCTURES` + `make_plan()`. Visual: `templates.py` `TEMPLATES`. Format: `render.py` `FORMATS`.
 
 ## Qaide
-- Keys sirf `studio/config.env` — kabhi share/upload/commit nahi.
+- Keys (sirf student ki apni, jaise ELEVENLABS_API_KEY) sirf `studio/config.env` — kabhi share/upload/commit/chat nahi.
 - License code edit/bypass nahi.

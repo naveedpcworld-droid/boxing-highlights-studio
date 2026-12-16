@@ -4,19 +4,41 @@
     python3 CHECK-MY-PC.py          (Windows: py CHECK-MY-PC.py)
     python3 CHECK-MY-PC.py --fix    jo ❌ hai woh khud install (ffmpeg + python packages)
 """
-import os, platform, shutil, subprocess, sys
+import importlib, importlib.util as iu, os, platform, shutil, subprocess, sys
 
-OK, BAD = "✅", "❌"
+OK, BAD, OPT = "✅", "❌", "➖"
 WIN = platform.system() == "Windows"
 FIX = "--fix" in sys.argv
-PKGS = ["yt-dlp", "numpy", "openpyxl"]      # tool ke python packages
+# tool ke python packages: pip naam -> import naam
+PKGS = {"yt-dlp": "yt_dlp", "numpy": "numpy", "openpyxl": "openpyxl", "pillow": "PIL"}
+OPTIONAL = {"edge-tts": "edge_tts"}           # sirf commentary (optional) ke liye
 bad = 0
 
 
-def line(ok, name, msg=""):
+def line(ok, name, msg="", optional=False):
     global bad
-    bad += 0 if ok else 1
-    print(f"{OK if ok else BAD} {name:<14} {msg}")
+    if not ok and not optional:
+        bad += 1
+    print(f"{OK if ok else (OPT if optional else BAD)} {name:<14} {msg}")
+
+
+def pip_install(pkgs):
+    """pip install; Mac Homebrew Python 'externally-managed' error de to --user --break-system-packages."""
+    base = [sys.executable, "-m", "pip", "install", "-U", *pkgs]
+    r = subprocess.run(base, capture_output=True, text=True)
+    if r.returncode != 0 and "externally-managed" in (r.stderr + r.stdout):
+        r = subprocess.run(base + ["--user", "--break-system-packages"], capture_output=True, text=True)
+    if r.returncode != 0:
+        print("   ❌ pip install fail:\n   " + "\n   ".join((r.stderr or r.stdout).strip().splitlines()[-3:]))
+    importlib.invalidate_caches()
+
+
+def ffmpeg_version():
+    try:
+        v = subprocess.check_output(["ffmpeg", "-version"], text=True).split()[2]
+        return v
+    except Exception:
+        return ""
 
 
 def install_ffmpeg():
@@ -24,8 +46,9 @@ def install_ffmpeg():
         if shutil.which("winget"):
             subprocess.run(["winget", "install", "-e", "--id", "Gyan.FFmpeg",
                             "--accept-source-agreements", "--accept-package-agreements", "--silent"])
+            print("   ℹ️  ffmpeg install hua — naya terminal / Claude Code dobara kholo taake PATH mein aa jaye.")
         else:
-            print("   ❌ winget nahi — ffmpeg haath se install karo (ffmpeg.org)")
+            print("   ❌ winget nahi — ffmpeg haath se install karo (https://www.gyan.dev/ffmpeg/builds/)")
     else:
         brew = shutil.which("brew") or next((b for b in ("/opt/homebrew/bin/brew", "/usr/local/bin/brew")
                                              if os.path.exists(b)), None)
@@ -37,21 +60,28 @@ def install_ffmpeg():
 
 
 print("\n=== 1. PROGRAMS ===")
-line(sys.version_info >= (3, 9), "python", sys.version.split()[0])
+line(sys.version_info >= (3, 9), "python", sys.version.split()[0] + ("" if sys.version_info >= (3, 9) else "  -> 3.9+ chahiye"))
 if FIX and not shutil.which("ffmpeg"):
     install_ffmpeg()
-line(bool(shutil.which("ffmpeg")), "ffmpeg", shutil.which("ffmpeg") or "-> install")
+v = ffmpeg_version()
+line(bool(shutil.which("ffmpeg")), "ffmpeg", (shutil.which("ffmpeg") or "-> install") + (f"  (v{v})" if v else ""))
 line(bool(shutil.which("ffprobe")), "ffprobe", shutil.which("ffprobe") or "(ffmpeg ke sath aata hai)")
 
 print("\n=== 2. PYTHON PACKAGES ===")
-import importlib.util as iu
-mods = {"yt-dlp": "yt_dlp", "numpy": "numpy", "openpyxl": "openpyxl"}
-missing = [p for p in PKGS if iu.find_spec(mods[p]) is None]
+missing = [p for p, m in PKGS.items() if iu.find_spec(m) is None]
 if FIX and missing:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-U", *missing])
-    missing = [p for p in PKGS if iu.find_spec(mods[p]) is None]
-for p in PKGS:
-    line(iu.find_spec(mods[p]) is not None, p, "" if iu.find_spec(mods[p]) else "-> pip install")
+    pip_install(missing)
+for p, m in PKGS.items():
+    ok = iu.find_spec(m) is not None
+    line(ok, p, "" if ok else "-> pip install " + p)
+
+print("\n=== 3. OPTIONAL (sirf commentary voice) ===")
+omiss = [p for p, m in OPTIONAL.items() if iu.find_spec(m) is None]
+if FIX and omiss:
+    pip_install(omiss)
+for p, m in OPTIONAL.items():
+    ok = iu.find_spec(m) is not None
+    line(ok, p, "free voice (koi key nahi)" if ok else "commentary chahiye to: pip install " + p, optional=True)
 
 print()
 if bad:

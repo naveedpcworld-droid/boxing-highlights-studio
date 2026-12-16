@@ -20,3 +20,14 @@ __pycache__/
 .DS_Store
 ._*
 !studio/projects/demo/out/thumb-demo.jpg
+
+# v1.1 project working files
+studio/projects/*/sheets/
+studio/projects/*/fights/
+studio/projects/*/broll/
+studio/projects/*/vo/
+studio/projects/*/sfx/
+studio/projects/*/*.npy
+studio/projects/*/*.source.json
+studio/projects/*/out/_parts_*/
+studio/templates/.flags/

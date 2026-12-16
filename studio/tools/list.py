@@ -15,7 +15,7 @@ Misaalein:
 Chuni hui fight ka YouTube URL utha ke de do:
   python3 studio/tools/build_long.py --project <naam> --url "<URL>" --structure best-parts ...
 """
-import argparse, os, sys
+import argparse, os, re, sys
 
 try:
     import openpyxl
@@ -49,6 +49,49 @@ def col_idx(hdr, *names):
     return None
 
 
+NOT_FIGHT = re.compile(r"interview|press conf|presser|reacts?\b|reaction|weigh[- ]?in|preview|breakdown|exclusive|"
+                       r"podcast|trailer|face ?off|training|camp|analysis|predict|talks|vlog|documentary|"
+                       r"tribute|q&a|media day|workout|sparring|retirement", re.I)
+YEAR = re.compile(r"\b(19[2-9]\d|20[0-3]\d)\b")
+
+
+def _year(raw, title):
+    y = str(raw or "").split(".")[0]
+    if y and y != "None":
+        return y
+    m = YEAR.search(title or "")
+    return m.group(1) if m else ""
+
+
+def _key(t):
+    """'Mike Tyson vs Pinklon Thomas' -> {'tyson', 'thomas'} (surnames) — priority list ko URL se milane ke liye."""
+    t = re.sub(r"\(.*?\)|\[.*?\]", " ", str(t or "").lower())
+    parts = re.split(r"\s+(?:vs\.?|v\.?|versus)\s+", t)
+    if len(parts) < 2:
+        return None
+    out = set()
+    for p in parts[:2]:
+        w = re.findall(r"[a-zà-ÿ']+", p)
+        if w:
+            out.add(w[-1] if len(w[-1]) > 2 else " ".join(w[-2:]))
+    return frozenset(out) if len(out) == 2 else None
+
+
+def url_index():
+    idx = {}
+    for fname in (ALL, BYF):
+        hdr, rows = load(fname)
+        ti, ui = col_idx(hdr, "Title"), col_idx(hdr, "URL")
+        for r in rows:
+            t = str(r[ti] or "")
+            if NOT_FIGHT.search(t):
+                continue
+            k = _key(t)
+            if k and r[ui] and k not in idx:
+                idx[k] = str(r[ui])
+    return idx
+
+
 def main():
     ap = argparse.ArgumentParser(description="Boxing fight list selector")
     ap.add_argument("--fighter", help="specific fighter (Title/Fighter/Category mein dhoondo)")
@@ -58,6 +101,7 @@ def main():
     ap.add_argument("--by-fighter", action="store_true", dest="byf", help="BY FIGHTER list")
     ap.add_argument("--tier", help="priority tier filter, e.g. P1")
     ap.add_argument("--top", type=int, default=20, help="kitni dikhani (default 20, 0=sab)")
+    ap.add_argument("--all", action="store_true", help="interviews/press-conference/trailer wali rows bhi dikhao")
     a = ap.parse_args()
 
     fname = PRI if (a.priority or a.tier) else (BYF if a.byf else ALL)
@@ -72,13 +116,22 @@ def main():
     def val(r, i):
         return "" if (i is None or i >= len(r) or r[i] is None) else str(r[i])
 
+    pri = fname == PRI
+    idx = url_index() if pri else {}
     out = []
     for r in rows:
         title = val(r, ti)
         fighter = val(r, fi)
-        year = val(r, yi).split(".")[0]
+        year = _year(val(r, yi), title)
         url = val(r, ui)
         tier = val(r, tri)
+        if not a.all and NOT_FIGHT.search(title):
+            continue
+        if pri and not url:
+            k = _key(title)
+            url = idx.get(k, "") if k else ""
+            if not url:
+                url = "(list mein link nahi — Claude: yt-dlp \"ytsearch5:" + title + " full fight\" se dhoondo)"
         hay = f"{title} {fighter}".lower()
         if a.fighter and a.fighter.lower() not in hay:
             continue
@@ -101,7 +154,8 @@ def main():
         if url:
             print(f"      {url}")
     print(f"\n→ Chuni hui fight ka URL utha ke:  python3 studio/tools/build_long.py "
-          f"--project <naam> --url \"<URL>\" --structure best-parts --intro <s-e> --decision <s-e>")
+          f"--project <naam> --url \"<URL>\" --format <16:9|9:16|4:3|1:1|4:5> --structure best-parts "
+          f"--intro <s-e> --decision <s-e>")
 
 
 if __name__ == "__main__":

@@ -124,9 +124,29 @@ def ring_post(im):
     return im
 
 
+def _flag_file(code):
+    """Kisi bhi mulk ka asli flag (2-letter code: us, gb, mx, ph, pr, jp, gh, ua ...) — flagcdn.com se, cache."""
+    code = (code or "").lower().strip()
+    if not code or len(code) != 2 or not code.isalpha():
+        return None
+    d = ensure(os.path.join(STUDIO, "templates", ".flags"))
+    p = os.path.join(d, f"{code}.png")
+    if not os.path.exists(p):
+        try:
+            import urllib.request
+            req = urllib.request.Request(f"https://flagcdn.com/w320/{code}.png", headers={"user-agent": "boxing-studio/1"})
+            data = urllib.request.urlopen(req, timeout=20).read()
+            open(p, "wb").write(data)
+        except Exception:
+            return None
+    return p
+
+
 def draw_flag(im, cx, cy, code):
     fw, fh = 150, 95
     x0, y0 = int(cx - fw / 2), int(cy - fh / 2)
+    if code and not os.path.exists(code):
+        code = _flag_file(code) or code
     if code and os.path.exists(code):
         fl = Image.open(code).convert("RGB").resize((fw, fh))
         im.paste(fl, (x0, y0))
@@ -193,15 +213,194 @@ def build(project, left, right, lrec, rrec, lflag, rflag, out):
     return out
 
 
+# =====================================================================================
+#  STYLES — boxing highlights niche ke winning thumbnails (studio/niche/THUMBNAIL-STYLES.md)
+#  faceoff (upar) · ko · hero · bigword · arrow · sticker · bar   — sab fight ke APNE frame se
+# =====================================================================================
+STYLES = {
+    "faceoff": "Do fighters aamne-saamne + flags + record (Timeless Boxing / Die Hard Fighting) — --left --right photos",
+    "ko":      "Asli KO / knockdown lamha, koi text nahi, patla rangeen border (Boxing Extra)",
+    "hero":    "Ek fighter bada + side mein 2 chhoti lines (VoteSport: 'NUCLEAR / PUNCH')",
+    "bigword": "Action frame + neeche bahut bada 1-3 lafz (The Boxing Round Up: 'UNDEFEATED KO'S')",
+    "arrow":   "Asli lamha + laal arrow kisi cheez par + chhota number/text (Boxing Zone: '6.17 seconds')",
+    "sticker": "Fighter + laal sticker 'BEST KNOCKOUTS!!!' + peela naam (V Top 10 / House of Highlights)",
+    "bar":     "Broadcast style: action frame + neeche-baayen 'A x B' + 'HIGHLIGHTS' patti (DAZN / Matchroom)",
+}
+
+
+def grab_frame(spec):
+    """'project:1857.5' ya 'video.mp4:1857.5' -> PIL image (kaale bars hata ke, action ke beech 16:9)."""
+    import subprocess, io
+    from common import FFMPEG, PROJECTS
+    src, t = spec.rsplit(":", 1)
+    if not os.path.exists(src):
+        src = os.path.join(PROJECTS, src, "raw.mp4")
+    if not os.path.exists(src):
+        raise SystemExit(col(f"✗ video nahi: {src}", "r"))
+    pr = subprocess.run([FFMPEG, "-v", "error", "-ss", str(t), "-i", src, "-frames:v", "1", "-f", "image2pipe",
+                         "-vcodec", "png", "-"], stdout=subprocess.PIPE)
+    im = Image.open(io.BytesIO(pr.stdout)).convert("RGB")
+    try:
+        import scene as S
+        x0, y0, x1, y1 = S.content_box(src)
+        im = im.crop((int(x0 * im.width), int(y0 * im.height), int(x1 * im.width), int(y1 * im.height)))
+        ax0, ax1 = S.action_extent(src, max(0, float(t) - 1), float(t) + 1)
+        cx = ((ax0 + ax1) / 2 - x0) / max(1e-6, x1 - x0)
+    except Exception:
+        cx = 0.5
+    return cover(im, cx)
+
+
+def cover(im, cx=0.5):
+    """16:9 1280x720 bhar do; kaat-na pade to action (cx) ke beech se, upar-neeche se kam."""
+    r = W / H
+    if im.width / im.height > r:
+        nw = int(im.height * r)
+        x = int(min(max(cx * im.width - nw / 2, 0), im.width - nw))
+        im = im.crop((x, 0, x + nw, im.height))
+    else:
+        nh = int(im.width / r)
+        y = int((im.height - nh) * 0.35)            # sar na kate: upar se kam kaato
+        im = im.crop((0, y, im.width, y + nh))
+    from PIL import ImageEnhance
+    im = im.resize((W, H), Image.LANCZOS)
+    im = ImageEnhance.Contrast(im).enhance(1.12)
+    im = ImageEnhance.Color(im).enhance(1.15)
+    return ImageEnhance.Sharpness(im).enhance(1.4)
+
+
+def _txt(dr, xy, text, size, fill, stroke=6, anchor="la", font=None):
+    f = font or _font(size)
+    dr.text(xy, text, font=f, fill=fill, stroke_width=stroke, stroke_fill=(0, 0, 0), anchor=anchor)
+    return f
+
+
+def _fit_size(dr, text, maxw, start):
+    s = start
+    while s > 30 and dr.textlength(text, font=_font(s)) > maxw:
+        s -= 4
+    return s
+
+
+def style_ko(im, a):
+    dr = ImageDraw.Draw(im)
+    c = {"yellow": (255, 214, 0), "red": (225, 20, 30), "blue": (30, 120, 255)}.get(a.color, (255, 214, 0))
+    for k in range(8):
+        dr.rectangle([k, k, W - 1 - k, H - 1 - k], outline=c)
+    return im
+
+
+def style_hero(im, a):
+    dr = ImageDraw.Draw(im, "RGBA")
+    l1, l2 = (a.text or "NUCLEAR|PUNCH").split("|")[:2] if "|" in (a.text or "NUCLEAR|PUNCH") else (a.text, "")
+    x = int(W * (0.06 if a.side == "left" else 0.70))
+    y = int(H * 0.40)
+    _txt(dr, (x, y), l1.upper(), 64, (255, 255, 255), 5)
+    if l2:
+        _txt(dr, (x, y + 72), l2.upper(), 64, (60, 230, 90), 5)
+    bx = x - 18 if a.side == "left" else x + int(dr.textlength(max(l1, l2, key=len).upper(), font=_font(64))) + 18
+    dr.line([(bx, y + 6), (bx, y + 136)], fill=(60, 230, 90), width=6)
+    return im
+
+
+def style_bigword(im, a):
+    dr = ImageDraw.Draw(im, "RGBA")
+    t = (a.text or "BRUTAL KO'S").upper()
+    g = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(g).rectangle([0, int(H * 0.62), W, H], fill=170)
+    im.paste((0, 0, 0), (0, 0), g.filter(ImageFilter.GaussianBlur(40)))
+    dr = ImageDraw.Draw(im)
+    size = _fit_size(dr, t, W * 0.92, 170)
+    _txt(dr, (W // 2, int(H * 0.93)), t, size, (255, 255, 255), 8, "ms")
+    return im
+
+
+def style_arrow(im, a):
+    dr = ImageDraw.Draw(im, "RGBA")
+    px, py = (float(v) for v in (a.point or "0.5,0.45").split(","))
+    tx, ty = int(px * W), int(py * H)
+    sx, sy = tx + (260 if px < 0.6 else -260), ty - 200
+    dr.line([(sx, sy), (tx, ty)], fill=(0, 0, 0), width=34)
+    dr.line([(sx, sy), (tx, ty)], fill=(235, 25, 25), width=24)
+    import math as _m
+    ang = _m.atan2(ty - sy, tx - sx)
+    for d in (2.6, -2.6):
+        dr.line([(tx, ty), (tx + 90 * _m.cos(ang + d), ty + 90 * _m.sin(ang + d))], fill=(235, 25, 25), width=26)
+    if a.text:
+        lines = a.text.split("|")
+        y = int(H * 0.08)
+        for ln in lines[:2]:
+            _txt(dr, (W - 40, y), ln, 92, (255, 255, 255), 7, "ra")
+            y += 100
+    return im
+
+
+def style_sticker(im, a):
+    dr = ImageDraw.Draw(im)
+    t = (a.text or "BEST KNOCKOUTS!!!").upper()
+    name = (a.name or "").upper()
+    size = _fit_size(dr, t, W * 0.78, 96)
+    f = _font(size)
+    tw = dr.textlength(t, font=f)
+    x0, y0 = (W - tw) / 2 - 30, H * 0.64
+    dr.rounded_rectangle([x0, y0, x0 + tw + 60, y0 + size * 1.35], radius=28, fill=(235, 40, 20), outline=(255, 255, 255), width=6)
+    _txt(dr, (W / 2, y0 + size * 0.68), t, size, (255, 255, 255), 4, "mm")
+    if name:
+        ns = _fit_size(dr, name, W * 0.9, 88)
+        _txt(dr, (W / 2, H * 0.94), name, ns, (255, 214, 0), 7, "ms")
+    return im
+
+
+def style_bar(im, a):
+    dr = ImageDraw.Draw(im, "RGBA")
+    t = (a.text or "A x B").upper()
+    sub = (a.name or "HIGHLIGHTS").upper()
+    f1, f2 = _font(64), _font(84)
+    w = max(dr.textlength(t, font=f1), dr.textlength(sub, font=f2)) + 70
+    y0 = int(H * 0.66)
+    dr.rectangle([0, y0, w, y0 + 190], fill=(230, 0, 110, 235))
+    dr.text((34, y0 + 18), t, font=f1, fill=(255, 255, 255))
+    dr.text((34, y0 + 88), sub, font=f2, fill=(255, 255, 255))
+    return im
+
+
+def build_style(a):
+    if a.style == "faceoff":
+        if not (a.left and a.right):
+            raise SystemExit(col("✗ faceoff ke liye --left aur --right photo (dono fighters ke clear chehre) do.", "r"))
+        return build(a.project, a.left, a.right, a.lrec, a.rrec, a.lflag, a.rflag, a.out)
+    if not a.frame:
+        raise SystemExit(col("✗ --frame <project>:<second>  ya  --frame photo.jpg  do (sheet.py se acha lamha chuno).", "r"))
+    im = cover(Image.open(a.frame).convert("RGB")) if os.path.exists(a.frame) else grab_frame(a.frame)
+    im = {"ko": style_ko, "hero": style_hero, "bigword": style_bigword, "arrow": style_arrow,
+          "sticker": style_sticker, "bar": style_bar}[a.style](im, a)
+    out = a.out or os.path.join(ensure(os.path.join(project_dir(a.project), "out")), f"thumb_{a.style}.jpg")
+    im.convert("RGB").save(out, quality=92)
+    print(col(f"  ✓ thumbnail ({a.style}): {out}  (1280x720)", "g"))
+    return out
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--project", default="demo")
-    ap.add_argument("--left", required=True)
-    ap.add_argument("--right", required=True)
+    ap.add_argument("--style", default="faceoff", choices=list(STYLES), help=" | ".join(STYLES))
+    ap.add_argument("--list", action="store_true", help="saare styles dikhao")
+    ap.add_argument("--frame", default=None, help="'<project>:<second>' (fight ka frame) ya photo path")
+    ap.add_argument("--text", default=None, help="style ka text (hero: 'LINE1|LINE2', arrow: '6.17|seconds')")
+    ap.add_argument("--name", default=None, help="sticker: fighter ka naam · bar: neeche wali line (HIGHLIGHTS)")
+    ap.add_argument("--point", default=None, help="arrow: kis jagah (x,y 0..1) e.g. 0.45,0.5")
+    ap.add_argument("--side", default="right", choices=["left", "right"], help="hero: text kis taraf")
+    ap.add_argument("--color", default="yellow", help="ko: border rang (yellow/red/blue)")
+    ap.add_argument("--left", default=None)
+    ap.add_argument("--right", default=None)
     ap.add_argument("--left-rec", default="24-1", dest="lrec")
     ap.add_argument("--right-rec", default="16-2", dest="rrec")
     ap.add_argument("--left-flag", default="us", dest="lflag")
     ap.add_argument("--right-flag", default="us", dest="rflag")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    build(a.project, a.left, a.right, a.lrec, a.rrec, a.lflag, a.rflag, a.out)
+    if a.list:
+        for k, v in STYLES.items():
+            print(f"  {k:8} {v}")
+        sys.exit(0)
+    build_style(a)

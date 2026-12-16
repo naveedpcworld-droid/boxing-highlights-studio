@@ -88,6 +88,18 @@ def core_vf(p):
     return ",".join(f)
 
 
+def look_vf(p):
+    """Sirf rang/grain/vignette (crop/zoom/flip render.py khud fighters dekh ke karta hai)."""
+    f = []
+    if p.get("grade"):
+        f.append(GRADES[p["grade"]])
+    if p.get("grain"):
+        f.append("noise=alls=8:allf=t")
+    if p.get("vignette"):
+        f.append("vignette=PI/5")
+    return ",".join(f)
+
+
 if __name__ == "__main__":
     for k, v in TEMPLATES.items():
         print(f"  {k:9} — {v['desc']}")

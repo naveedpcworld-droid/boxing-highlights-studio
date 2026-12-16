@@ -1,5 +1,29 @@
 # Updates
 
+## v1.1 (2026-12-16)
+**Naya**
+- Format picker: 16:9 · 9:16 · 4:3 · 1:1 · 4:5 (kai ek saath `--format 16:9,9:16`); har format ki apni length.
+- Smart reframe: fighters har clip mein dekh kar crop — chehre/sar kabhi nahi katte; kaale side bars khud hatte hain.
+- Naye types: `best-rounds` (+ ROUND badge), `compile.py` (fighter ke top KOs / KOs compilation, countdown #10→#1).
+- Optional PRO: `commentary.py` (free edge-tts ya apni ElevenLabs key + ducking), SFX (bell/whoosh/impact), `broll.py`.
+- Thumbnails: 7 styles (faceoff, ko, hero, bigword, arrow, sticker, bar) + asli mulk ke flags.
+- `studio/niche/`: verified competitor channels, title formulas, thumbnail styles, gallery.html.
+- `menu.py` start menu, `sheet.py` contact sheets (intro/KO/rounds dhoondna + QC), `render.py` plan se dobara render.
+- License: BX- key client (server live hone par).
+
+**Fix**
+- Download `raw.mp4.mkv` ban jata tha → build fail. Ab hamesha `raw.mp4`; dobara build par dobara download nahi.
+- Action finder corner/rest close-ups (trainer, sponge, bucket) utha raha tha → ab ring-shot detection se skip.
+- Tape static / replay flash frames skip.
+- Awaaz bahut halki (-34 dB) → -16 LUFS normalize.
+- Render 5x tez (sirf zaroori hissa decode, parallel).
+- 4:3 fights 16:9 mein stretch/kaale bars → ab sahi fit.
+- `speed` template ki flash cuts kaam nahi karti thi; long mode mein speed lagti hi nahi thi → theek.
+- Thumbnail: UK/Puerto Rico par US flag ban jata tha → asli flag. Pillow setup mein missing tha.
+- Setup: Mac Homebrew Python par pip "externally-managed" error → khud handle.
+- Fight list: 53% rows mein saal khaali (ab title se), interviews/press-conference chhupaye, Priority list ke links.
+- yt-dlp PATH par na ho (Windows) to `python -m yt_dlp`.
+
 ## v1.0
 - Pehla release. download → action-find (crowd loudness) → clip cut → visual template edit → 16:9/9:16 output.
 - 6 editing templates: mirror, zoom, grade, film, speed, reframe.

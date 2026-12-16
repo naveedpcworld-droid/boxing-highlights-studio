@@ -26,7 +26,39 @@ def _find(bin_names):
 
 FFMPEG = _find(["ffmpeg"])
 FFPROBE = _find(["ffprobe"])
-YTDLP = _find(["yt-dlp", "yt_dlp"])
+
+
+def _ytdlp_cmd():
+    """yt-dlp: PATH par ho to wahi, warna `python -m yt_dlp` (Windows pe pip ka Scripts folder aksar PATH mein nahi hota)."""
+    p = shutil.which("yt-dlp")
+    if p:
+        return [p]
+    try:
+        import importlib.util
+        if importlib.util.find_spec("yt_dlp"):
+            return [sys.executable, "-m", "yt_dlp"]
+    except Exception:
+        pass
+    return ["yt-dlp"]
+
+
+YTDLP_CMD = _ytdlp_cmd()
+YTDLP = YTDLP_CMD[0]
+
+
+def ffmpeg_major():
+    try:
+        out = subprocess.check_output([FFMPEG, "-version"], text=True).split()
+        v = out[2] if len(out) > 2 else ""
+        return int("".join(ch for ch in v.split(".")[0] if ch.isdigit()) or 0)
+    except Exception:
+        return 0
+
+
+def graph_args(path):
+    """Lamba filter graph file se: ffmpeg 7+ `-/filter_complex`, purane mein `-filter_complex_script`."""
+    m = ffmpeg_major()
+    return ["-/filter_complex", path] if (m == 0 or m >= 7) else ["-filter_complex_script", path]
 
 
 def ensure(d):
@@ -36,6 +68,8 @@ def ensure(d):
 
 def run(cmd, quiet=True):
     """ffmpeg/yt-dlp chalao; fail pe clean error."""
+    if cmd and cmd[0] in (FFMPEG, "ffmpeg") and not shutil.which(cmd[0]) and not os.path.exists(cmd[0]):
+        raise SystemExit(col("\n✗ ffmpeg nahi mila — pehle `python3 CHECK-MY-PC.py --fix` (Claude se: \"setup karo\").\n", "r"))
     r = subprocess.run(cmd, stdout=(subprocess.DEVNULL if quiet else None),
                        stderr=subprocess.PIPE, text=True)
     if r.returncode != 0:
@@ -65,3 +99,13 @@ def probe_wh(path):
 
 def project_dir(name):
     return ensure(os.path.join(PROJECTS, name))
+
+
+# ---- license (HARD): har tool shuru mein. tools/license.py kabhi edit/bypass mat karo ----
+def _license_gate():
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import license as _lic
+    _lic.require()
+
+
+_license_gate()
