@@ -8,6 +8,14 @@ Saath **thumbnail** (7 viral styles) aur **competitor channels** ki verified lis
 > Default: **sirf asli boxing match** — koi music, AI, story, text nahi.
 > Commentary voice / SFX / B-roll / rank badges = **optional PRO add-ons** (sirf jab tum maango).
 
+## 🚀 Shuru kaise karein (3 qadam)
+1. **Repo lo** — GitHub link: https://github.com/jamopedia3-bit/boxing-highlights-studio
+   - Green **Code** button → **Download ZIP** → unzip, **ya** terminal: `git clone https://github.com/jamopedia3-bit/boxing-highlights-studio.git`
+   - Tool **isi repo ke andar** hai — alag kuch download/install nahi karna.
+2. **Claude Code** mein ye folder kholo → likho **`setup karo`** (ffmpeg wagaira Claude khud install karta hai).
+3. **Key**: https://boxing-studio-license.naveedpcworld.workers.dev/get par course wali email → `BX-` key →
+   Claude ko likho **`meri license key ye hai: BX-XXXX-XXXX-XXXX`** → phir **`highlight banao`**.
+
 ---
 
 ## 📐 Formats (tool shuru mein poochta hai)
