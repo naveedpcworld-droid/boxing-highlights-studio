@@ -23,10 +23,15 @@ TYPES = [
     ("1", "Full fight highlight", "BEGINNER", "ek fight -> intro + best action + KO/decision", "build_long.py --structure best-parts"),
     ("2", "Quick highlight", "BEGINNER", "ek fight -> 10-15 best clips, sab se aasaan", "build.py --clips 12"),
     ("3", "Best rounds", "PRO", "sirf sab se zabardast 2-4 rounds (+ 'ROUND 7' badge)", "build_long.py --structure best-rounds --badges"),
-    ("4", "Fighter ke top KOs (VoteSport style)", "PRO", "ek fighter ki kai fights ke KOs, countdown #10 -> #1", "compile.py --fighter \"<naam>\" --style countdown"),
+    ("4", "Fighter ke KOs (auto, bina narration)", "BEGINNER", "list se fighter ki fights, KO khud dhoondo, #10 -> #1 badges", "compile.py --fighter \"<naam>\" --style countdown"),
     ("5", "Best KOs compilation", "BEGINNER/PRO", "alag fights ke KOs ek video mein", "compile.py --urls \"URL@s-e,...\""),
     ("6", "Shorts / Reels", "BEGINNER", "kisi bhi upar wale ko --format 9:16", "--format 9:16"),
-    ("7", "TITLE / STORY video", "PRO", "'Top 5 Joshua KOs' · 'The Night Joshua Destroyed Klitschko' · fighter story — narration + #N cards + slow-mo replay", "story.py"),
+    ("7", "Top N countdown", "PRO", "'Top 5 Anthony Joshua Knockouts' — #5..#1 cards, narration, slow-mo replay", "story.py countdown"),
+    ("8", "The Night X destroyed Y", "PRO", "ek fight ki kahani, round cards, narration", "story.py night"),
+    ("9", "Fighter story (VoteSport)", "PRO", "hook: narrator line <-> commentator soundbite, chronological KOs", "story.py story"),
+    ("10", "Life story (full career)", "PRO", "bachpan se aaj tak: B&W chapter cards, photos, CAPS captions (YouTube Boxing / BLTV)", "story.py life"),
+    ("11", "Greatest Hits (BLTV)", "PRO", "'The Legendary Power Of X' — sting + har fight ek chapter + asli commentary", "story.py greatest-hits"),
+    ("12", "Fast-paced compilation", "BEGINNER", "'When Speed Meets Power' — narration nahi, tez cuts, SFX, replays", "story.py fast"),
 ]
 
 ADDONS = [

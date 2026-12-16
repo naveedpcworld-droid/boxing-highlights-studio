@@ -1,5 +1,13 @@
 # Updates
 
+## v1.3 (2026-12-16)
+- 7 viral videos (BLTV Extra, YouTube: Boxing & MMA, VoteSport, Ali Way) frame-by-frame + audio analysis -> `studio/niche/CHANNEL-DNA.md`.
+- Naye story templates: `life` (poori zindagi, B&W chapter cards, photos, CAPS captions), `greatest-hits` (BLTV sting + soundbites),
+  `fast` (tez compilation, narration nahi). `story` cold open ab narrator line ↔ commentator soundbite.
+- `research.py photos` — fighter ke Wikipedia page ki free-license photos + CREDITS; photo chapters (aahista zoom, koi shake nahi).
+- Vertical (9:16 / 4:5 / 1:1): **fighter detector** (YOLOX) — crop hamesha dono fighters ko andar rakhta hai, crowd ignore;
+  pehli dafa 36 MB model khud download (opencv-python-headless chahiye; na ho to purana tareeqa).
+
 ## v1.2 (2026-12-16)
 - **Title / story videos** (`story.py`): "Top 5 <fighter> Knockouts" (countdown), "The Night X Destroyed Y" (ek fight,
   round-by-round), VoteSport-style fighter story. Hook montage, title card, #N cards, naam/saal lower-third, narration

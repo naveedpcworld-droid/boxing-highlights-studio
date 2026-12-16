@@ -11,7 +11,7 @@ WIN = platform.system() == "Windows"
 FIX = "--fix" in sys.argv
 # tool ke python packages: pip naam -> import naam
 PKGS = {"yt-dlp": "yt_dlp", "numpy": "numpy", "openpyxl": "openpyxl", "pillow": "PIL"}
-OPTIONAL = {"edge-tts": "edge_tts"}           # sirf commentary (optional) ke liye
+OPTIONAL = {"edge-tts": "edge_tts", "opencv-python-headless": "cv2"}   # commentary voice · vertical fighter detector
 bad = 0
 
 
@@ -81,7 +81,8 @@ if FIX and omiss:
     pip_install(omiss)
 for p, m in OPTIONAL.items():
     ok = iu.find_spec(m) is not None
-    line(ok, p, "free voice (koi key nahi)" if ok else "commentary chahiye to: pip install " + p, optional=True)
+    msg = {"edge-tts": "free voice (koi key nahi)", "opencv-python-headless": "Shorts/Reels mein fighters ka smart crop"}[p]
+    line(ok, p, msg if ok else msg + " — pip install " + p, optional=True)
 
 ego = shutil.which("ego-browser") or (os.path.exists(os.path.expanduser("~/.local/bin/ego-browser")) and "~/.local/bin/ego-browser")
 line(bool(ego), "EGO Lite", "research/scraping browser" if ego else

@@ -126,6 +126,41 @@ def card_png(path, W, H, big="", title="", sub=""):
     return path
 
 
+def chapter_png(path, W, H, title="", sub=""):
+    """BLTV-style chapter card: neeche-baayen bada LAAL heading + safed sub (bg = black-white frame/photo)."""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    u = min(W, H)
+    g = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(g).rectangle([0, int(H * 0.55), W, H], fill=200)
+    from PIL import ImageFilter
+    im.paste((0, 0, 0, 255), (0, 0), g.filter(ImageFilter.GaussianBlur(60)))
+    d = ImageDraw.Draw(im)
+    x = int(W * 0.06)
+    f1 = _fit(d, title.upper(), lambda z: _font(z, "impact"), int(u * 0.12), W * 0.88)
+    d.text((x, int(H * 0.80)), title.upper(), font=f1, fill=(225, 25, 35), anchor="ls", stroke_width=2, stroke_fill=(0, 0, 0))
+    if sub:
+        f2 = _fit(d, sub.upper(), _font, int(u * 0.045), W * 0.88)
+        d.text((x, int(H * 0.80) + int(u * 0.07)), sub.upper(), font=f2, fill=(240, 240, 240), anchor="ls")
+    im.save(path)
+    return path
+
+
+def caption_png(path, W, H, text):
+    """YouTube-Boxing style hype caption: BADA CAPS safed text, kaala outline (KO / soundbite par)."""
+    from PIL import Image, ImageDraw
+    u = min(W, H)
+    t = text.upper()
+    tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    f = _fit(tmp, t, lambda z: _font(z, "impact"), int(u * 0.085), W * 0.9)
+    bb = tmp.textbbox((0, 0), t, font=f, stroke_width=4)
+    im = Image.new("RGBA", (bb[2] - bb[0] + 20, bb[3] - bb[1] + 20), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((10 - bb[0], 10 - bb[1]), t, font=f, fill=(255, 255, 255), stroke_width=4, stroke_fill=(0, 0, 0))
+    im.save(path)
+    return path
+
+
 def lower_png(path, W, H, title="", sub=""):
     """Lower third: 'VS DOMINIC BREAZEALE' / 'JUNE 2016 · TKO ROUND 7'. Transparent PNG (apne size ka)."""
     from PIL import Image, ImageDraw
@@ -237,7 +272,10 @@ def _seg_video(i, seg, src_path, fullW, fullH, F, p, zoom_slow, extent_fn, box=(
 def _part(job):
     """Ek segment -> chhoti .ts file (alag ffmpeg; parallel)."""
     i, sg, src, vg, dur, mute, has_a, overlays, fade_in, fade_out, preset, crf, outp = job
-    cmd = [FFMPEG, "-y", "-v", "error", "-ss", f"{sg['s']:.3f}", "-t", f"{(sg['e'] - sg['s']):.3f}", "-i", src]
+    if sg.get("kind") == "photo" or src.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        cmd = [FFMPEG, "-y", "-v", "error", "-loop", "1", "-framerate", "30", "-t", f"{dur:.3f}", "-i", src]
+    else:
+        cmd = [FFMPEG, "-y", "-v", "error", "-ss", f"{sg['s']:.3f}", "-t", f"{(sg['e'] - sg['s']):.3f}", "-i", src]
     g = vg.replace(f"[v{i}]", "[vx]")
     cur = "vx"
     if sg.get("freeze"):                                # aakhri frame rok do (KO ke baad / replay)
@@ -312,6 +350,9 @@ def render(plan, plan_dir, preset="veryfast", crf=21):
             print(col(f"  kaale bars hataye: {os.path.basename(x)} -> tasveer {b}", "b"))
     segs = []
     for sg in plan["segments"]:
+        if sg.get("kind") == "photo" or str(plan["inputs"][sg["in"]]).lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            segs.append(dict(sg, s=0.0, e=round(float(sg.get("e", 4.0)), 2)))
+            continue
         d = durs[sg["in"]]
         s, e = max(0.0, float(sg["s"])), min(d, float(sg["e"]))
         if e - s >= 0.4:
@@ -322,9 +363,20 @@ def render(plan, plan_dir, preset="veryfast", crf=21):
     import scene as S
     cache = {}
 
+    import persons as P
+    use_p = P.available() and not plan.get("no_reframe") and FORMATS[fmt_key(plan.get("format"))]["W"] / H < 1.5
+
     def extent(k, s, e):
         if (k, s, e) not in cache:
-            cache[(k, s, e)] = S.action_extent(inputs[k], s, e) if not plan.get("no_reframe") else (0.0, 1.0)
+            ex = None
+            if use_p:                                  # fighters ko dekh kar (YOLOX) — vertical/square formats
+                try:
+                    ex = P.fighter_extent(inputs[k], s, e, boxes[k])
+                except Exception as err:
+                    print(col(f"  ⚠️ person detector band ({err}) — motion se crop", "y"))
+            if ex is None:
+                ex = S.action_extent(inputs[k], s, e) if not plan.get("no_reframe") else (0.0, 1.0)
+            cache[(k, s, e)] = ex
         return cache[(k, s, e)]
 
     speed = float(p.get("speed", 1.0) or 1.0)
@@ -347,7 +399,23 @@ def render(plan, plan_dir, preset="veryfast", crf=21):
         sg["_speed"] = spd
         sg["_flash"] = p.get("cut") == "flash" and i > 0
         ov = []
-        if sg.get("kind") == "card":                  # full-screen card: blur pichla/agla frame + bada text
+        if sg.get("kind") == "photo":                 # purani tasveer: blur bg + poori tasveer + aahista zoom (koi shake nahi)
+            nfr = int(dur * 30) + 2
+            vg = (f"[0:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=decrease,setsar=1,split[pb{i}][pf{i}];"
+                  f"[pb{i}]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:3,"
+                  f"eq=brightness=-0.3[pbb{i}];"
+                  f"[pf{i}]scale={int(W * 0.92)}:{int(H * 0.92)}:force_original_aspect_ratio=decrease[pff{i}];"
+                  f"[pbb{i}][pff{i}]overlay=(W-w)/2:(H-h)/2,scale={W * 2}:{H * 2},"
+                  f"zoompan=z='1+0.06*on/{nfr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps=30,"
+                  f"setsar=1[v{i}]")
+            sg["silent"] = True
+        elif sg.get("kind") == "card" and sg.get("style") == "chapter":   # black-white tasveer + laal heading
+            vg = (f"[0:v]setpts=PTS-STARTPTS,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+                  f"hue=s=0,eq=contrast=1.15:brightness=-0.05,setsar=1[v{i}]")
+            sg["silent"] = True
+            ov.append((chapter_png(os.path.join(tmp, f"c{i}.png"), W, H, sg.get("title", ""), sg.get("sub", "")),
+                       0, 0, 0, dur))
+        elif sg.get("kind") == "card":                  # full-screen card: blur pichla/agla frame + bada text
             vg = (f"[0:v]setpts=PTS-STARTPTS,scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
                   f"boxblur=28:3,eq=brightness=-0.34:saturation=0.7,setsar=1[v{i}]")
             sg["silent"] = True
@@ -357,6 +425,13 @@ def render(plan, plan_dir, preset="veryfast", crf=21):
             vg = _seg_video(i, sg, inputs[sg["in"]], sw, sh, F, p, zoom_slow, extent, boxes[sg["in"]])
         if sg.get("badge"):
             ov.append((_badge_png(sg["badge"], os.path.join(tmp, f"b{i}.png"), H), 24, 24, 0, min(dur, 3.0)))
+        if sg.get("caption"):                         # hype caption: vertical = blur patti mein, warna neeche beech
+            cp = caption_png(os.path.join(tmp, f"t{i}.png"), W, H, sg["caption"])
+            from PIL import Image as _I
+            cw_, ch_ = _I.open(cp).size
+            band = (H - sg.get("_fgh", H)) / 2
+            y = int((band - ch_) / 2) if band >= ch_ + 10 else int(H * 0.80 - ch_)
+            ov.append((cp, (W - cw_) // 2, max(4, y), 0.2, dur))
         if sg.get("lower"):
             lw = sg["lower"]
             lp = lower_png(os.path.join(tmp, f"l{i}.png"), W, H, lw.get("title", ""), lw.get("sub", ""))

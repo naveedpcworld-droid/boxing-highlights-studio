@@ -4,6 +4,7 @@
   python3 studio/tools/research.py record "Anthony Joshua"        # Wikipedia "Professional boxing record" table
   python3 studio/tools/research.py record "Mike Tyson" --ko        # sirf KO / TKO / RTD wins
   python3 studio/tools/research.py page "https://en.wikipedia.org/wiki/Joshua_vs_Klitschko"   # page ka saaf text
+  python3 studio/tools/research.py photos "Mike Tyson" --project tyson-life --n 8     # Wikipedia page ki free-license photos + CREDITS
 
 Output: studio/research/<naam>_record.json / .txt  (story.json ke "sub" + narration isi se — andaza kabhi nahi).
 EGO Lite: `ego-browser` command ho to wahi (student ke browser jaisa, block kam). Install: tools/ego/ (Claude chalata hai).
@@ -169,10 +170,67 @@ def cmd_page(url):
     print(col(f"\n  ✓ {p}  ({len(d['text'])} chars, via {src})", "g"))
 
 
+def _open(url, timeout=60, tries=4):
+    import time
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "boxing-studio/1 (education)"}),
+                                          timeout=timeout)
+        except Exception:
+            if i == tries - 1:
+                raise
+            time.sleep(3 * (i + 1))
+
+
+def cmd_photos(query, n, project):
+    """Wikimedia Commons (free license) se tasveerein + CREDITS.txt. Life story / chapters ke liye."""
+    # fighter ke Wikipedia page par lagi tasveerein (Commons wali, free license). en.wikipedia API har jagah khulta hai
+    # (kuch networks par commons.wikimedia.org ka DNS block hota hai).
+    api = ("https://en.wikipedia.org/w/api.php?action=query&format=json&generator=images&gimlimit=100&titles="
+           + urllib.parse.quote(query.strip().replace(" ", "_")) +
+           "&prop=imageinfo&iiprop=url|extmetadata|size&iiurlwidth=1600")
+    pages = json.load(_open(api)).get("query", {}).get("pages", {})
+    pages = {k: v for k, v in pages.items() if not re.search(r"\.(svg|gif)$|flag|logo|icon|symbol|commons-logo",
+                                                             v.get("title", ""), re.I)}
+    from common import project_dir
+    d = ensure(os.path.join(project_dir(project), "photos")) if project else ensure(os.path.join(OUT, "photos"))
+    got, credits = 0, []
+    for pg in sorted(pages.values(), key=lambda x: x.get("index", 0)):
+        ii = (pg.get("imageinfo") or [{}])[0]
+        meta = ii.get("extmetadata", {})
+        lic = re.sub("<[^>]+>", "", meta.get("LicenseShortName", {}).get("value", ""))
+        if not lic or "fair use" in lic.lower() or ii.get("width", 0) < 500:
+            continue
+        url = ii.get("thumburl") or ii.get("url")
+        name = re.sub(r"[^A-Za-z0-9._-]+", "_", pg["title"].replace("File:", ""))[:80]
+        if not name.lower().endswith((".jpg", ".jpeg", ".png")):
+            name += ".jpg"
+        try:
+            data = _open(url).read()
+        except Exception:
+            continue
+        open(os.path.join(d, name), "wb").write(data)
+        artist = re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip()
+        credits.append(f"{name} — {artist or 'unknown'} — {lic} — https://commons.wikimedia.org/wiki/{urllib.parse.quote(pg['title'])}")
+        got += 1
+        print(f"  ✓ {name}  ({lic})")
+        if got >= n:
+            break
+    open(os.path.join(d, "CREDITS.txt"), "a").write("\n".join(credits) + "\n")
+    print(col(f"  {got} photos -> {d}  (CREDITS.txt: description mein credit do)", "g"))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["record", "page"])
+    ap.add_argument("action", choices=["record", "page", "photos"])
     ap.add_argument("target")
     ap.add_argument("--ko", action="store_true")
+    ap.add_argument("--n", type=int, default=8)
+    ap.add_argument("--project", default=None, help="photos: project ke photos/ folder mein")
     a = ap.parse_args()
-    cmd_record(a.target, a.ko) if a.action == "record" else cmd_page(a.target)
+    if a.action == "record":
+        cmd_record(a.target, a.ko)
+    elif a.action == "page":
+        cmd_page(a.target)
+    else:
+        cmd_photos(a.target, a.n, a.project)

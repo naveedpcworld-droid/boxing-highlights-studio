@@ -34,3 +34,6 @@ studio/templates/.flags/
 studio/projects/*/src/
 studio/projects/*/story_*.json
 studio/research/
+studio/templates/.models/
+studio/projects/*/*.persons.json
+studio/projects/*/photos/

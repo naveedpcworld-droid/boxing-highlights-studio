@@ -76,7 +76,21 @@ python3 studio/tools/compile.py --project best-kos --urls "URL1@1520-1531,URL2" 
 
 ## 4b. TITLE / STORY video (section 7 type) — "Top 5 X Knockouts", "The Night X Destroyed Y", fighter story
 Student sirf title deta hai — baqi sab tum karo:
-1. **Style chuno**: `countdown` (Top N) · `night` (ek fight ki kahani, round-by-round) · `story` (VoteSport: fighter ki kahani, chronological).
+1. **Style chuno** (6 templates — 7 viral channels ka analysis `studio/niche/CHANNEL-DNA.md`):
+   | style | kis channel jaisa | kab |
+   |---|---|---|
+   | `countdown` | Boxing Extra, V Top 10 | "Top 5/10 <fighter> Knockouts" — #N cards |
+   | `night` | — | "The Night X Destroyed Y" — ek fight, round cards |
+   | `story` | VoteSport | "KO Demon! <fighter>" — hook (narrator line ↔ commentator soundbite), naam/saal lower-third |
+   | `life` | YouTube: Boxing & MMA, BLTV Quick Hits | "<fighter>: The Full Story" — bachpan se aaj tak, B&W chapter cards, photos, CAPS hype captions |
+   | `greatest-hits` | BLTV Extra "Greatest Hits" | "The Legendary Power Of <fighter>" — sting ("Welcome back to Greatest Hits"), har fight ek chapter, asli commentary soundbites |
+   | `fast` | BLTV "When Speed Meets Power" | tez compilation, narration NAHI, 1.5s cuts, SFX, short replays |
+   story.json fields: `hook_vo` (text, ya **list** = line ↔ asli soundbite), `sting` {title, sub, vo}, `title_card`,
+   items: `url/file`, `title`, `sub`, `label` (#5), `ko` [s,e], `window` [s,e], `vo`, `after_vo`, `photos` [..] (jahan footage
+   nahi — bachpan/olympics), `caption` ("BRUTAL KNOCKOUT" — KO par CAPS), `soundbites` [[s,e]] (asli commentary/quote),
+   `card` ("big"/"chapter"/null), `replay`, `build` (fast: kitne second clips).
+   **Tasveer narration se mel khaye** (visual accuracy): 2012 ki baat par 2019 likhi photo nahi. Photos: `research.py photos "<fighter>" --project <p>`
+   (Wikipedia page ki free-license photos + CREDITS.txt → description mein credit).
 2. **Facts (HARD — andaza kabhi nahi)** EGO Lite browser se:
    `python3 studio/tools/research.py record "Anthony Joshua" --ko` (Wikipedia record table: opponent, date, KO/TKO, round) ·
    `python3 studio/tools/research.py page "<fight ka wikipedia url>"` (rounds ki kahani, attendance, awards).

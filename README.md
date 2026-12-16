@@ -40,7 +40,14 @@ upar-neeche se kabhi crop nahi, purani fights ke kaale side-bars khud hat jaate 
 | Fighter ke top KOs | Pro | VoteSport style — ek fighter ki kai fights, countdown #10 → #1 |
 | Best KOs compilation | Beginner/Pro | alag fights ke KOs ek video mein |
 | Shorts / Reels | Beginner | upar wala koi bhi, `9:16` mein |
-| **Title / story video** | Pro | koi bhi title: "Top 5 Anthony Joshua Knockouts", "The Night Joshua Destroyed Klitschko", VoteSport-style fighter story — narration, #N cards, naam/saal, KO + slow-mo replay |
+| **Top N countdown** | Pro | "Top 5 Anthony Joshua Knockouts" — #5…#1 cards, narration, KO + slow-mo replay |
+| **The Night X destroyed Y** | Pro | ek fight ki kahani, round cards, narration |
+| **Fighter story** (VoteSport) | Pro | cold open: narrator line ↔ commentator soundbite, chronological KOs |
+| **Life story** (YouTube Boxing / BLTV) | Pro | bachpan se aaj tak — B&W chapter cards, free-license photos, CAPS hype captions |
+| **Greatest Hits** (BLTV) | Pro | "The Legendary Power Of X" — sting + har fight ek chapter + asli commentary soundbites |
+| **Fast-paced compilation** | Beginner | "When Speed Meets Power" — narration nahi, tez cuts, SFX, replays |
+
+Ye templates 7 viral channels ke frame-by-frame + audio analysis se bane hain: `studio/niche/CHANNEL-DNA.md`.
 
 ## ➕ Optional PRO add-ons
 - **Commentary** — round-by-round chhoti lines (jo screen par ho wahi), **free voice** (edge-tts, koi key nahi) ya apni ElevenLabs key.
