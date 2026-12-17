@@ -190,8 +190,13 @@ def face_cut_qc(out_video, plan, plan_dir, timeline):
         if out_f is None:
             continue
         H, W = out_f.shape[:2]
-        big = [f for f in faces(out_f, 0.10) if f[3] >= 0.10 * H]
-        cut = [f for f in big if f[1] < 2 or f[0] < 2 or f[0] + f[2] > W - 2 or f[1] + f[3] > H - 2]
+        # sirf asli tasveer wala hissa (vertical formats mein upar-neeche blur patti ko ignore)
+        fgh = float(sg.get("_fgh") or 0)
+        ratio = H / float(plan.get("_H") or H)
+        top = (H - fgh * ratio) / 2 if fgh else 0
+        bot = H - top
+        big = [f for f in faces(out_f, 0.10) if f[3] >= 0.10 * H and top - 2 <= f[1] + f[3] / 2 <= bot + 2]
+        cut = [f for f in big if f[1] < top + 2 or f[0] < 2 or f[0] + f[2] > W - 2 or f[1] + f[3] > bot - 2]
         if not cut:
             continue
         src = inputs[sg["in"]]

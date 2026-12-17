@@ -625,7 +625,7 @@ def qc_faces(out, plan, plan_dir, jobs):
         for j in jobs:
             tl.append((t, t + j[4], j[1]))
             t += j[4]
-        probs = P.face_cut_qc(out, plan, plan_dir, tl)
+        probs = P.face_cut_qc(out, dict(plan, _H=FORMATS[fmt_key(plan.get("format"))]["H"]), plan_dir, tl)
     except Exception as e:
         print(col(f"  ⚠️ QC chal nahi saka: {e}", "y"))
         return None
