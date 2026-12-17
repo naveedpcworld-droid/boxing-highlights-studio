@@ -2,7 +2,7 @@
 """list.py — fight list browser / selector (list-driven input).
 
 Tool ke paas 3 ready lists hain `studio/data/` mein:
-  • Boxing Full Fights ALL 1930-2026.xlsx   (~9,900 fights)   [default]
+  • Boxing Full Fights ALL 1930-2026.xlsx   (9,911 fights, 6,748 boxers)   [default]
   • Boxing Full Fights BY FIGHTER.xlsx       (fighter-wise)   [--by-fighter]
   • boxing-fights-list.xlsx                   (618 ranked, P1 first) [--priority]
 

@@ -1,12 +1,13 @@
 # 🥊 START HERE
 
-1. Ye folder **Claude Code** mein kholo.
-2. Claude se kaho: **"setup karo"** (ek dafa).
-3. License key mile to: **"meri key ye hai: BX-XXXX-XXXX-XXXX"**.
-4. Phir: **"highlight banao"** → Claude poochega:
-   - **Format**: YouTube 16:9 · Shorts/Reels 9:16 · Instagram 4:3 · Facebook 1:1 / 4:5
-   - **Type**: full highlight · quick · best rounds · fighter ke top KOs · KOs compilation
-   - **Fight**: list se ya apna link
-   - **Add-ons** (optional): commentary · SFX · B-roll
+Kuch manually download / install **nahi** karna. Bas:
 
-Bas. Baqi sab Claude chalata hai. Tafseel `README.md` mein.
+1. Key lo: https://boxing-studio-license.naveedpcworld.workers.dev/get (course wali email).
+2. **Claude Code** kholo aur ye paste karo (apni key ke saath):
+
+> Boxing Highlights Studio setup karo: https://github.com/naveedpcworld-droid/boxing-highlights-studio — repo meri Documents mein clone karo, us ki CLAUDE.md parh kar poora setup khud karo, aur meri license key activate karo: BX-XXXX-XXXX-XXXX
+
+3. Claude sab khud karta hai (download, ffmpeg/python, key). Aagay se Claude Code mein **boxing-highlights-studio** folder kholo
+   aur likho: **"highlight banao"** → Claude format, video type aur fight poochega.
+
+Library: 9,911 full fights (1921–2026) · 6,748 boxers · 618 chuni hui "pehle banao" fights.
