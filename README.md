@@ -90,3 +90,6 @@ Claude format, video type, fight aur add-ons poochega — phir sab khud chalata 
 - License code edit / bypass nahi. Apni keys sirf `studio/config.env` — kabhi share/commit nahi.
 
 > ⚠️ Ye tool editing ke liye hai. Doosron ki copyright footage bina haq ke upload karna tumhari zimmedari hai, tool ki nahi.
+
+## 🔁 Apna sport / niche banana hai?
+Is repo ka workflow parhna aur copy karna students ke liye **allowed** hai (MMA, kickboxing, Muay Thai, slap fighting…). Poora nakhsha: [REPLICATE.md](REPLICATE.md). License key system aur keys copy nahi karni.

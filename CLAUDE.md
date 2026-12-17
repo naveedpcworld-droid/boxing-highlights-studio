@@ -22,6 +22,11 @@ Student ka message "Boxing Highlights Studio setup karo" / repo link / BX- key h
 - Koi step fail ho to khud theek karo (error parho, dobara chalao). Student ko sirf tab bulao jab uske haath ka kaam ho
   (Windows UAC "Yes", password, ya key).
 
+## 🔁 APNI REPO / DOOSRA SPORT (assignment)
+Student kahe "isi tarah MMA / kickboxing / Muay Thai / slap ki repo banao" → **allowed hai.** `REPLICATE.md` parho aur us ke
+mutabiq student ki **nayi, alag** repo banao (is repo mein kuch mat badlo). `tools/license.py`, license server, keys, `config.env`
+kabhi copy nahi.
+
 ## 🔄 UPDATE
 Student "update karo" kahe → `git pull` (ZIP wale ke liye naya ZIP utaar kar `studio/projects/` aur `studio/config.env`
 bacha kar files replace karo) → `python3 CHECK-MY-PC.py`. Har nayi baat `UPDATES.md` mein hai.
