@@ -32,7 +32,7 @@ music sirf student ka apna licensed track (--music file.mp3).
 """
 import argparse, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import col, ensure, project_dir, probe_dur
+from common import col, ensure, project_dir, probe_dur, count_video
 import fetch as fetchmod
 import render as R
 import scene as S
@@ -393,6 +393,7 @@ def build(pdir, story, fmt, args):
         os.remove(raw)
     else:
         os.replace(raw, out)
+    count_video(out, style)
     print(col(f"  ✓ STORY ({style}): {out}  ({probe_dur(out):.0f}s · {len(vo)} narration lines · {len(sfx)} SFX)", "g"))
     return out
 

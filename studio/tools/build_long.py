@@ -16,7 +16,7 @@ Asli fight audio keep. Koi music/commentary/text nahi (commentary/SFX sirf comme
 """
 import argparse, json, os, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import col, ensure, project_dir, probe_dur
+from common import col, ensure, project_dir, probe_dur, count_video
 import fetch as fetchmod
 import scene as scenemod
 import templates as T
@@ -194,6 +194,7 @@ def main():
         print(col(f"  plan: {pfile}", "b"))
         if not a.plan_only:
             outs.append(R.render(plan, pdir, a.preset))
+            count_video(outs[-1], a.template)
     with open(os.path.join(pdir, "out", "config_long.json"), "w") as f:
         json.dump(dict(vars(a), outputs=outs), f, indent=2)
     return outs

@@ -16,7 +16,7 @@ jiska tumhe haq hai. Copyright tafseel README mein.
 """
 import argparse, json, os, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (col, ensure, project_dir, probe_dur)
+from common import (col, ensure, project_dir, probe_dur, count_video)
 import fetch as fetchmod
 import action as actionmod
 import templates as T
@@ -75,6 +75,7 @@ def build(project, template, aspect, clips, clip_len, times, input_file, url, se
                     inputs=[os.path.basename(raw)], segments=segs, out=out)
         R.save_plan(plan, os.path.join(pdir, "plan_short.json" if len(fmts) == 1 else f"plan_short{tag or '_16x9'}.json"))
         outs.append(R.render(plan, pdir, "fast", 20))
+        count_video(outs[-1], template)
 
     cfg = dict(project=project, template=template, formats=fmts, clips=len(starts),
                clip_len=clip_len, starts=starts, mute=mute, source=os.path.basename(raw), outputs=outs)

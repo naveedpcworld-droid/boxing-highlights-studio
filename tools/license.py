@@ -213,6 +213,36 @@ def require():
         pass
 
 
+def count_video(secs=0, kind='video'):
+    """Ek poori video bani -> teacher ke server ko sirf ginti (+1). Kabhi tool ko rokta / fail nahi karta.
+    Offline ho to pending_videos mein jama, agli dafa saath bhej deta hai (ek dafa mein max 20)."""
+    if 'REPLACE' in SERVER:
+        return
+    d = _load()
+    if not d.get('key') or d.get('device') != device_id():
+        return
+    n = 0
+    try:
+        n = int(d.get('pending_videos', 0) or 0) + 1
+        send = min(n, 20)
+        ok = False
+        try:
+            r = json.load(_post('/usage', {'key': d['key'], 'device': device_id(), 'n': send,
+                                           'secs': round(float(secs or 0)), 'kind': str(kind)[:20]}, 6))
+            ok = bool(isinstance(r, dict) and r.get('ok'))
+        except Exception:
+            ok = False
+        d['pending_videos'] = n - send if ok else n
+        _save(d)
+    except Exception:
+        try:
+            if n:
+                d['pending_videos'] = n
+                _save(d)
+        except Exception:
+            pass
+
+
 guard = require                              # purane naam ke liye
 
 

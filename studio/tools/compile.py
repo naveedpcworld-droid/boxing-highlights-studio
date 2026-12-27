@@ -20,7 +20,7 @@ to `URL@start-end` de kar dobara. Har fight 480p mein download (--h); dobara cha
 """
 import argparse, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import YTDLP_CMD, col, ensure, project_dir, probe_dur
+from common import YTDLP_CMD, col, ensure, project_dir, probe_dur, count_video
 import fetch as fetchmod
 import scene as S
 import render as R
@@ -143,7 +143,7 @@ def main():
         plan = dict(project=a.project, format=fmt, template=a.template, mute=a.mute, zoom_slow=1.0,
                     inputs=inputs, segments=segs, out=f"out/COMPILE{tag}.mp4")
         R.save_plan(plan, os.path.join(pdir, f"plan_compile{tag}.json"))
-        R.render(plan, pdir)
+        count_video(R.render(plan, pdir), a.template)
     print(col(f"\n  compile.json = har clip ka source + waqt (credits / tasdeeq ke liye)", "b"))
 
 

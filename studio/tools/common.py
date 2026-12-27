@@ -109,3 +109,14 @@ def _license_gate():
 
 
 _license_gate()
+
+
+def count_video(path, kind="video"):
+    """Ek poori (final) video bani -> license server ko ginti. Kabhi fail/rokta nahi."""
+    try:
+        if not path or not os.path.exists(path):
+            return
+        import license as _lic
+        _lic.count_video(probe_dur(path), kind)
+    except Exception:
+        pass
